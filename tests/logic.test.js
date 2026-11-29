@@ -93,3 +93,13 @@ test('no country credit when only one league is active', () => {
   assert.deepEqual(scoreGuess(club('beitar'), club('netanya'), 1000, { countryCredit: false }), { result: 'wrong', points: 0 });
   assert.equal(scoreGuess(club('beitar'), club('hapoel-jlm'), 1000, { countryCredit: false }).result, 'correct');
 });
+
+test('every active stadium has facts for the result screen', async () => {
+  const { STADIUM_INFO } = await import('../src/data/stadiums.js');
+  const { ACTIVE_LEAGUES } = await import('../src/data/clubs.js');
+  for (const c of CLUBS.filter((x) => ACTIVE_LEAGUES.includes(x.league))) {
+    const info = STADIUM_INFO[c.stadium];
+    assert.ok(info, `no info for ${c.stadium}`);
+    assert.ok(info.facts.length >= 2, c.stadium);
+  }
+});

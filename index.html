@@ -111,12 +111,19 @@
     </div>
 
     <div id="result" class="overlay hidden" aria-live="polite">
+      <div id="result-stadium" class="result-stadium" aria-label="Street View of the stadium"></div>
+      <p id="result-stadium-missing" class="stadium-missing hidden">No Street View right at this ground, so here’s the map.</p>
       <div id="result-map" class="result-map"></div>
       <div class="result-card">
         <p id="result-verdict" class="verdict"></p>
         <h2 id="result-club"></h2>
         <p id="result-detail" class="detail"></p>
         <p class="result-points"><span id="result-points"></span> <span id="result-total" class="detail"></span></p>
+        <section class="stadium-info" aria-labelledby="stadium-name">
+          <h3 id="stadium-name"></h3>
+          <div id="stadium-chips" class="stadium-chips"></div>
+          <ul id="stadium-facts" class="stadium-facts"></ul>
+        </section>
         <button type="button" class="btn btn-red btn-xl" id="next-btn">Next round</button>
       </div>
     </div>

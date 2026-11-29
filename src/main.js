@@ -12,7 +12,8 @@ import {
 const LEAGUES = ALL_LEAGUES.filter((l) => ACTIVE_LEAGUES.includes(l.id));
 const CLUBS = ALL_CLUBS.filter((c) => ACTIVE_LEAGUES.includes(c.league));
 const SINGLE_LEAGUE = LEAGUES.length === 1;
-import { loadGoogleMaps, stadiumLocation, findStart, handpickedStart } from './maps.js';
+import { loadGoogleMaps, stadiumLocation, findStart, handpickedStart, findStadiumView } from './maps.js';
+import { STADIUM_INFO } from './data/stadiums.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (n) => n.toLocaleString('en-US');
@@ -267,16 +268,58 @@ function endRound(guess, reason) {
   }[result];
   $('#result-verdict').textContent = verdict;
   $('#result-verdict').className = `verdict ${result}`;
-  $('#result-club').textContent = `${game.club.name} · ${game.club.stadium}`;
+  $('#result-club').textContent = game.club.name;
   $('#result-detail').textContent = reason === 'arrived'
     ? `You walked ${formatKm(game.walked)} and arrived without guessing.`
     : `You guessed ${guess.name} ${formatKm(game.distance)} from the ground, after walking ${formatKm(game.walked)}.`;
   $('#result-points').textContent = `+${fmt(points)}`;
   $('#result-total').textContent = `pts · total ${fmt(game.total)}`;
   $('#next-btn').textContent = game.round >= ROUNDS ? 'See full time' : 'Next round';
+  renderStadiumInfo(game.club);
   show($('#result'), true);
   drawResultMap();
+  showStadiumView();
   updateHud();
+}
+
+// ---------- stadium reveal ----------
+function renderStadiumInfo(club) {
+  const info = STADIUM_INFO[club.stadium];
+  $('#stadium-name').textContent = `${club.stadium}, ${club.city}`;
+  const chips = [];
+  if (info?.opened) chips.push(`Opened ${info.opened}`);
+  if (info?.seats) chips.push(`${info.seats} seats`);
+  $('#stadium-chips').innerHTML = chips.map((c) => `<span>${c}</span>`).join('');
+  $('#stadium-facts').innerHTML = (info?.facts || []).map((f) => `<li>${f}</li>`).join('');
+}
+
+let stadiumPano = null;
+async function showStadiumView() {
+  const round = game.round;
+  const mapEl = $('#result-map');
+  show($('#result-stadium-missing'), false);
+  mapEl.classList.remove('full');
+  let view = null;
+  try { view = await findStadiumView(google, game.stadium); } catch { view = null; }
+  if (round !== game.round) return; // player already moved on
+  if (!view) {
+    show($('#result-stadium'), false);
+    show($('#result-stadium-missing'), true);
+    mapEl.classList.add('full');
+    setTimeout(() => leafletMap?.invalidateSize(), 50);
+    return;
+  }
+  show($('#result-stadium'), true);
+  if (!stadiumPano) {
+    stadiumPano = new google.maps.StreetViewPanorama($('#result-stadium'), {
+      addressControl: false, showRoadLabels: true, fullscreenControl: false, enableCloseButton: false,
+      motionTracking: false, motionTrackingControl: false, panControl: false, zoomControl: true,
+      linksControl: true, clickToGo: true,
+    });
+  }
+  stadiumPano.setPano(view.pano);
+  stadiumPano.setPov({ heading: view.heading, pitch: 8 });
+  stadiumPano.setZoom(0);
 }
 
 let leafletMap = null;

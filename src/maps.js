@@ -117,3 +117,33 @@ export function handpickedStart(google, entry) {
     pitch: p.pitch,
   };
 }
+
+/**
+ * A street-level spot a few hundred metres from the stadium, looking at it.
+ * Tries points around the ground on 8 bearings and takes the first Google
+ * street panorama it finds. Returns { pano, heading } or null.
+ */
+export async function findStadiumView(google, stadium) {
+  const sv = new google.maps.StreetViewService();
+  const { computeOffset, computeHeading } = google.maps.geometry.spherical;
+  const SVS = google.maps.StreetViewSource || {};
+  const sourceOptions = SVS.GOOGLE ? { sources: [SVS.GOOGLE] } : { source: SVS.OUTDOOR };
+  for (const dist of [180, 300]) {
+    for (let b = 0; b < 360; b += 45) {
+      try {
+        const { data } = await sv.getPanorama({
+          location: computeOffset(stadium, dist, b),
+          radius: 120,
+          preference: google.maps.StreetViewPreference.NEAREST,
+          ...sourceOptions,
+        });
+        const pos = data?.location?.latLng;
+        if (!pos || !isWalkableStreet(data)) continue;
+        return { pano: data.location.pano, heading: computeHeading(pos, stadium) };
+      } catch {
+        // nothing on this side: try the next bearing
+      }
+    }
+  }
+  return null;
+}
