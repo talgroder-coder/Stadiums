@@ -63,8 +63,8 @@ stays hidden until it's set up:
 2. SQL Editor → New query → paste `supabase/schema.sql` → Run.
 3. Project Settings → API: copy the Project URL and the public **anon** (or
    **publishable**) key.
-4. Add two repository secrets: `SUPABASE_URL` and `SUPABASE_KEY`, then push or
-   re-run the deploy.
+4. Put them in `src/config.js` (or as repository secrets `SUPABASE_URL` and
+   `SUPABASE_KEY`, which override the file), then push.
 
 The table rejects impossible scores (more points than the right guesses allow)
 and nobody can edit or delete scores with the public key. It's a casual

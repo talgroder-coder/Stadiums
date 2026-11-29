@@ -3,10 +3,12 @@
 // (the project's public "anon" / "publishable" key; it is meant to be public,
 // the table's row level security decides what it may do: read and add only).
 
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
+
 const ENV = import.meta.env || {}; // undefined outside Vite (unit tests)
 // Accept the project URL with or without the /rest/v1/ ending.
-const URL_ = (ENV.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
-const KEY = ENV.VITE_SUPABASE_KEY || '';
+const URL_ = (ENV.VITE_SUPABASE_URL || SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+const KEY = ENV.VITE_SUPABASE_KEY || SUPABASE_PUBLISHABLE_KEY || '';
 const PLAYER = 'rtts:player';
 const NICK = 'rtts:nick';
 
