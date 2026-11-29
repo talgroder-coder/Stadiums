@@ -46,10 +46,25 @@ function closeModals() { document.querySelectorAll('.modal').forEach((m) => show
 // ---------- home ----------
 function renderHomeLeagues() {
   $('#home-leagues-title').textContent = SINGLE_LEAGUE
-    ? `Clubs from ${LEAGUES[0].country} · ${LEAGUES[0].name}`
-    : `Clubs from ${LEAGUES.length} leagues`;
-  $('#home-leagues').innerHTML = LEAGUES.map((l) => `
-    <div class="league-card">${flagSvg(l.flag, 66)}<b>${l.country}</b><span>${l.name}</span></div>`).join('');
+    ? `Tonight: clubs from ${LEAGUES[0].country} · ${LEAGUES[0].name}`
+    : `Tonight: clubs from ${LEAGUES.map((l) => l.country).join(', ')}`;
+}
+
+// "Finish the pint & go": drain the glass, then kick off.
+let kickingOff = false;
+function kickOff() {
+  if (kickingOff) return;
+  const home = $('#home');
+  const homeVisible = !home.classList.contains('hidden');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!homeVisible || reduceMotion) return newGame();
+  kickingOff = true;
+  home.classList.add('drinking');
+  setTimeout(() => {
+    kickingOff = false;
+    newGame();
+    home.classList.remove('drinking');
+  }, 1100);
 }
 
 // ---------- meter segments ----------
@@ -212,7 +227,7 @@ async function startRound() {
     attempts += 1;
     const club = game.clubs.shift();
     $('#loading-text').textContent = attempts === 1
-      ? 'Finding a street 1 km from a stadium…'
+      ? 'Walking out with the fans… finding a street 1 km from the ground'
       : `Still looking for a good street… (${attempts})`;
     try {
       prepared = await prepareRound(club);
@@ -363,7 +378,7 @@ async function newGame() {
   show($('#game'), true);
   show($('#summary'), false);
   show($('#loading'), true);
-  $('#loading-text').textContent = 'Loading Street View…';
+  $('#loading-text').textContent = 'Leaving the pub…';
   try {
     google = await loadGoogleMaps(key);
   } catch (err) {
@@ -380,7 +395,7 @@ async function newGame() {
 // ---------- events ----------
 document.addEventListener('click', (e) => {
   const action = e.target.closest('[data-action]')?.dataset.action;
-  if (action === 'play') newGame();
+  if (action === 'play') kickOff();
   if (action === 'howto') openModal('#howto');
   if (e.target.closest('[data-close]')) closeModals();
   const league = e.target.closest('[data-league]')?.dataset.league;
