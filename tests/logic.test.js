@@ -148,3 +148,12 @@ test('every club sharing a stadium counts as a correct answer', () => {
   assert.equal(scoreGuess(club('inter'), club('milan'), 900).result, 'correct');
   assert.equal(scoreGuess(club('hapoel-ta'), club('maccabi-ta'), 900).result, 'correct');
 });
+
+test('start arrows: one must point roughly towards the ground', async () => {
+  const { pointsToward } = await import('../src/maps.js');
+  assert.equal(pointsToward([{ heading: 10 }], 60), true);
+  assert.equal(pointsToward([{ heading: 350 }], 40), true); // wraps past north
+  assert.equal(pointsToward([{ heading: 200 }], 20), false); // only away from it
+  assert.equal(pointsToward([{ heading: 200 }, { heading: 95 }], 30), true);
+  assert.equal(pointsToward([], 0), false);
+});

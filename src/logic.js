@@ -3,7 +3,7 @@
 export const START_DISTANCE = 1000; // metres from the stadium
 export const START_TOLERANCE = 200; // accept starts 0.8–1.2 km out
 export const ARRIVED_DISTANCE = 150; // closer than this = you reached the ground
-export const ROUNDS = 5;
+export const ROUNDS = 3;
 export const MAX_POINTS = 1000;
 export const MIN_POINTS = 100;
 export const COUNTRY_POINTS = 150;

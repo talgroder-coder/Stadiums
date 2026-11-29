@@ -188,8 +188,8 @@ h1, h2, h3 { font-family: var(--cond); margin: 0; }
 .guess-panel.collapsed .guess-mini { display: inline-flex; }
 .guess-panel.collapsed .guess-tab, .guess-panel.collapsed .guess-body { display: none; }
 .guess-tab { background: var(--white); color: var(--black); font-weight: 600; font-size: 14px; padding: 3px 4px 3px 12px; border-radius: 8px 8px 0 0; display: flex; align-items: center; gap: 6px; }
-.tab-close { background: none; border: none; color: var(--black); width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
-.tab-close:hover { background: var(--off); }
+.tab-close { background: var(--off); border: none; color: var(--black); width: 40px; height: 40px; flex: none; margin-inline-start: auto; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
+.tab-close:hover { background: var(--orange); }
 .guess-body { width: 100%; background: var(--white); color: var(--black); border-radius: 10px 0 10px 10px; padding: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
 .league-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .league-btn { background: var(--white); border: 1px solid var(--line); border-radius: 8px; color: var(--black); padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; }

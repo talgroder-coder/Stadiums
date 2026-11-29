@@ -1,5 +1,10 @@
 // Google Maps loading, stadium lookup and start-point search.
-import { START_DISTANCE, START_TOLERANCE, parseStreetViewUrl } from './logic.js';
+import { START_DISTANCE, START_TOLERANCE, ARRIVED_DISTANCE, parseStreetViewUrl } from './logic.js';
+
+// Easy-route check for a start point.
+const ROUTE_ARROW_ANGLE = 70; // an arrow within 70° of the ground's direction
+const ROUTE_CHECKPOINTS = [200, 400, 600, 800]; // metres along the way
+const ROUTE_GAP_RADIUS = 120; // street imagery within 120 m of each checkpoint
 
 let loading = null;
 
@@ -69,6 +74,7 @@ export async function findStart(google, stadium, { tries = 16, rand = Math.rando
   passes.push({ source: SVS.OUTDOOR }); // backup pass, still needs arrows
   const offset = Math.floor(rand() * 360);
   const log = [];
+  let fallback = null;
   for (let n = 0; n < passes.length * tries; n++) {
     const sourceOptions = passes[Math.floor(n / tries)];
     const i = n % tries;
@@ -86,16 +92,62 @@ export async function findStart(google, stadium, { tries = 16, rand = Math.rando
       if (!isWalkableStreet(data)) { log.push('no arrows'); continue; }
       const d = computeDistanceBetween(position, stadium);
       if (Math.abs(d - START_DISTANCE) > START_TOLERANCE) { log.push(`at ${Math.round(d)} m`); continue; }
-      // Face roughly away from or across the ground, never straight at it.
       const toStadium = computeHeading(position, stadium);
+      // An easy route: an arrow roughly towards the ground, and street imagery
+      // all along the way there. Keep the first walkable spot as a fallback.
+      const route = await easyRoute(google, sv, data, position, stadium, sourceOptions);
+      if (!route.ok) {
+        log.push(route.why);
+        if (!fallback) fallback = { pano: data.location.pano, position, heading: (toStadium + 90 + rand() * 180) % 360 };
+        continue;
+      }
+      // Face roughly away from or across the ground, never straight at it.
       const heading = (toStadium + 90 + rand() * 180) % 360;
       return { pano: data.location.pano, position, heading };
     } catch (err) {
       log.push(err?.code || err?.message || 'error');
     }
   }
+  if (fallback) {
+    console.info('[findStart] no start with an easy route, using a walkable one:', log.join(', '));
+    return fallback;
+  }
   console.info('[findStart] no start found:', log.join(', '));
   return null;
+}
+
+/** True if one of the arrows points within `maxDiff` degrees of the bearing. */
+export function pointsToward(links, bearing, maxDiff = ROUTE_ARROW_ANGLE) {
+  return (links || []).some((l) => {
+    const diff = Math.abs((((l.heading - bearing) % 360) + 540) % 360 - 180);
+    return diff <= maxDiff;
+  });
+}
+
+/**
+ * Is there an easy walk from this spot to the ground? Checks that the first
+ * arrow can take you towards it, and that there is street imagery near the
+ * straight line every 200 m (looked up in parallel, so it's quick).
+ */
+async function easyRoute(google, sv, data, position, stadium, sourceOptions) {
+  const { computeOffset, computeDistanceBetween, computeHeading } = google.maps.geometry.spherical;
+  const bearing = computeHeading(position, stadium);
+  if (!pointsToward(data.links, bearing)) return { ok: false, why: 'no arrow towards the ground' };
+  const total = computeDistanceBetween(position, stadium);
+  const checks = ROUTE_CHECKPOINTS.filter((m) => m < total - ARRIVED_DISTANCE).map(async (m) => {
+    try {
+      const { data: d } = await sv.getPanorama({
+        location: computeOffset(position, m, bearing),
+        radius: ROUTE_GAP_RADIUS,
+        preference: google.maps.StreetViewPreference.NEAREST,
+        ...sourceOptions,
+      });
+      return (d?.links || []).length >= 1;
+    } catch { return false; }
+  });
+  const results = await Promise.all(checks);
+  const gap = results.indexOf(false);
+  return gap === -1 ? { ok: true } : { ok: false, why: `no street at ${ROUTE_CHECKPOINTS[gap]} m` };
 }
 
 /**

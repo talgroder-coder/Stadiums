@@ -2,7 +2,7 @@
 
 A football geo-guessing game. Every round starts about **1 km from a stadium**, on foot, in Google Street View. Walk toward the ground, read the graffiti, fan shops and scarves, and name the club before you get there. The earlier you guess, the more points.
 
-**Classic mode only** for now: 5 rounds. Players pick a country on the home page: Israel, England, Spain, Italy, Germany, Argentina or All (top flights for 2026/27; Argentina's 2026 season). The list is `PLAYABLE` in `src/data/clubs.js`. Every stadium has facts in English and Hebrew (`src/data/stadiums.js` and `src/data/facts/`). Stadium locations were checked against OpenStreetMap.
+**Classic mode only** for now: 3 stadiums per game. Players pick a country on the home page: Israel, England, Spain, Italy, Germany, Argentina or All (top flights for 2026/27; Argentina's 2026 season). The list is `PLAYABLE` in `src/data/clubs.js`. Every stadium has facts in English and Hebrew (`src/data/stadiums.js` and `src/data/facts/`). Stadium locations were checked against OpenStreetMap.
 
 ## Languages
 
