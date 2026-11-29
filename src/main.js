@@ -26,7 +26,7 @@ const KEY_STORE = 'rtts:key';
 let google = null;
 let panorama = null;
 const game = {
-  clubs: [], round: 0, total: 0, history: [],
+  clubs: [], round: 0, total: 0, correct: 0, history: [],
   // per round
   club: null, stadium: null, start: null, path: [], walked: 0, coldStreak: 0, hint: false,
   prevDistance: null, distance: 0, over: true, trend: 'same',
@@ -141,9 +141,35 @@ function renderMiniFlags() {
 }
 
 // ---------- HUD ----------
-function updateHud() {
-  $('#round-chip').textContent = t('round', { n: game.round, total: ROUNDS });
+// ---------- live score: 5 round dots, correct count, points ----------
+const CHECK = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CROSS = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2 L8 8 M8 2 L2 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+let lastScore = { correct: 0, total: 0 };
+function bump(el) {
+  el.classList.remove('bump');
+  void el.offsetWidth; // restart the animation
+  el.classList.add('bump');
+}
+function renderScorebug() {
+  const dots = [];
+  for (let i = 0; i < ROUNDS; i++) {
+    const h = game.history[i];
+    if (h) dots.push(h.result === 'correct' ? `<i class="sb-dot ok">${CHECK}</i>` : `<i class="sb-dot miss">${CROSS}</i>`);
+    else if (i === game.round - 1 && !game.over) dots.push('<i class="sb-dot now"></i>');
+    else dots.push('<i class="sb-dot"></i>');
+  }
+  const rounds = $('#sb-rounds');
+  rounds.innerHTML = dots.join('');
+  rounds.setAttribute('aria-label', t('roundsAria', { r: Math.max(game.round, 1), n: ROUNDS, c: game.correct }));
+  $('#correct-chip').textContent = t('correctChip', { c: game.correct, n: ROUNDS });
   $('#total-chip').textContent = t('pts', { n: num(game.total) });
+  if (game.correct !== lastScore.correct) bump($('#correct-chip'));
+  if (game.total !== lastScore.total) bump($('#total-chip'));
+  lastScore = { correct: game.correct, total: game.total };
+}
+
+function updateHud() {
+  renderScorebug();
   $('#worth-chip').textContent = t('guessNow', { n: num(pointsAt(game.distance)) });
   $('#distance').textContent = t('fromStadium', { km: km(game.distance) });
   $('#walked').textContent = t('walked', { km: km(game.walked) });
@@ -290,6 +316,7 @@ function endRound(guess, reason) {
     ? { result: 'arrived', points: 0 }
     : scoreGuess(game.club, guess, game.distance, { countryCredit: !SINGLE_LEAGUE });
   game.total += points;
+  if (result === 'correct') game.correct += 1;
   game.history.push({ club: game.club, guess, result, points, distance: game.distance, walked: game.walked });
 
   $('#result-verdict').textContent = t(VERDICT_KEY[result]);
@@ -299,7 +326,7 @@ function endRound(guess, reason) {
     ? t('detailArrived', { walked: km(game.walked) })
     : t('detailGuess', { club: clubName(guess), km: km(game.distance), walked: km(game.walked) });
   $('#result-points').textContent = `+${num(points)}`;
-  $('#result-total').textContent = t('ptsTotal', { n: num(game.total) });
+  $('#result-total').textContent = `${t('ptsTotal', { n: num(game.total) })} · ${t('liveScore', { c: game.correct, r: game.history.length })}`;
   $('#next-btn').textContent = game.round >= ROUNDS ? t('seeFullTime') : t('nextRound');
   renderStadiumInfo(game.club);
   show($('#result'), true);
@@ -402,6 +429,9 @@ const SUM_KEY = { correct: 'sumCorrect', country: 'sumCountry', arrived: 'sumArr
 function showSummary() {
   show($('#result'), false);
   $('#summary-total').textContent = t('points', { n: num(game.total) });
+  $('#summary-sub').textContent = t('summarySub', { c: game.correct, n: game.history.length || ROUNDS });
+  $('#summary-dots').innerHTML = game.history.map((h) =>
+    (h.result === 'correct' ? `<i class="sb-dot ok">${CHECK}</i>` : `<i class="sb-dot miss">${CROSS}</i>`)).join('');
   $('#summary-list').innerHTML = game.history.map((h) => `
     <li><b>${clubName(h.club)}</b><span>${t(SUM_KEY[h.result] || 'sumWrong')} · ${t('kmOut', { km: km(h.distance) })}</span><em>+${num(h.points)}</em></li>`).join('');
   show($('#summary'), true);
@@ -425,7 +455,8 @@ async function newGame() {
   }
   // The whole club list, shuffled: rounds take clubs from the front and skip
   // any club with no walkable Street View 1 km out.
-  Object.assign(game, { clubs: pickClubs(CLUBS, CLUBS.length), round: 0, total: 0, history: [] });
+  Object.assign(game, { clubs: pickClubs(CLUBS, CLUBS.length), round: 0, total: 0, correct: 0, history: [] });
+  lastScore = { correct: 0, total: 0 };
   await startRound();
 }
 

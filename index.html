@@ -118,8 +118,9 @@
       </div>
     </div>
 
-    <div class="tab tab-chips">
-      <span class="chip" id="round-chip">Round 1/5</span>
+    <div class="tab tab-chips" aria-live="polite">
+      <span class="chip sb-rounds" id="sb-rounds" role="img"></span>
+      <span class="chip sb-correct" id="correct-chip">0/5 correct</span>
       <span class="chip" id="total-chip">0 pts</span>
       <span class="chip chip-red" id="worth-chip">Guess now: 1,000</span>
     </div>
@@ -196,6 +197,8 @@
       <div class="summary-card">
         <p class="eyebrow" data-i18n="fullTime">Full time</p>
         <h2 id="summary-total"></h2>
+        <p id="summary-sub" class="summary-sub"></p>
+        <div id="summary-dots" class="summary-dots" aria-hidden="true"></div>
         <ol id="summary-list"></ol>
         <div class="hero-actions">
           <button type="button" class="btn btn-red btn-xl" id="again-btn" data-i18n="playAgain">Play again</button>
