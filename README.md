@@ -1,0 +1,60 @@
+# Road to the Stadium
+
+A football geo-guessing game. Every round starts about **2 km from a stadium**, on foot, in Google Street View. Walk toward the ground, read the graffiti, fan shops and scarves, and name the club before you get there. The earlier you guess, the more points.
+
+**Classic mode only** for now: 5 rounds, clubs from the top flights of England, Spain, Italy, Germany, France and Israel (2025/26).
+
+## Rules
+
+- Right club: `1,000 × (distance left ÷ 2 km)`, at least 100, at most 1,000.
+- Right country, wrong club: 150.
+- Wrong country: 0. Reaching the stadium (within 200 m) without guessing: 0.
+- Clubs that share a ground (San Siro, Olimpico, Bloomfield, Teddy, Sammy Ofer, Green Stadium) and PSG / Paris FC next door both count as right.
+
+## How it works
+
+- `src/data/clubs.js` – leagues, clubs, stadium coordinates. Edit this every summer.
+- `src/logic.js` – scoring and rules (tested in `tests/`).
+- `src/maps.js` – loads Google Maps, checks each stadium with the geocoder, and finds a Street View spot 1.8–2.2 km out on a random bearing.
+- `src/main.js` – screens: home, game, result map (Leaflet + OpenStreetMap), full time.
+- Street names and the address box are switched off in Street View so they don’t give the answer away. The Google logo and terms stay, as Google requires.
+
+### Hand-picked start points
+
+Add a Street View link to `HANDPICKED` in `src/data/clubs.js`:
+
+```js
+{ club: 'chelsea', url: 'https://www.google.com/maps/place/…/@51.48,-0.19,3a,75y,154.81h,80.74t/data=!3m7!1e1!3m5!1s<PANO_ID>!2e0…' }
+```
+
+The game reads the panorama ID, heading and pitch from the link.
+
+## Run it
+
+### On GitHub Pages (automatic)
+
+1. Repo **Settings → Secrets and variables → Actions → New repository secret**: `GOOGLE_MAPS_API_KEY` = your key.
+2. Repo **Settings → Pages → Source: GitHub Actions**.
+3. Push to `main`. The **Actions** tab builds and deploys to `https://talgroder-coder.github.io/Stadiums/`.
+
+### On your computer
+
+```bash
+npm install
+cp .env.example .env.local   # then put your key in it
+npm run dev                  # http://localhost:5173
+npm test
+```
+
+If the site is built without a key, it asks for one on first play and keeps it in that browser only.
+
+## Google Maps key
+
+Enable **Maps JavaScript API** (and optionally **Geocoding API**) in Google Cloud, with billing on. Restrict the key to websites `https://talgroder-coder.github.io/*` and `http://localhost:5173/*`, and to those two APIs. Set a budget alert. A browser key is always visible in the page, so the website restriction is what protects it.
+
+Street View costs: 5,000 free panorama loads a month, then about $14 per 1,000 (Google Maps Platform pricing, Dynamic Street View).
+
+## Known limits
+
+- Start points are found automatically, so sometimes the stadium or a club-named street is visible. Hand-picked starts fix this.
+- Coordinates marked `check: true` in `clubs.js` should be verified.

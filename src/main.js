@@ -1,0 +1,322 @@
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+import './style.css';
+import { LEAGUES, CLUBS, HANDPICKED } from './data/clubs.js';
+import { flagSvg } from './flags.js';
+import {
+  ROUNDS, ARRIVED_DISTANCE, pointsAt, scoreGuess, trend, heatSegments, pickClubs, formatKm,
+} from './logic.js';
+import { loadGoogleMaps, stadiumLocation, findStart, handpickedStart } from './maps.js';
+
+const $ = (sel) => document.querySelector(sel);
+const fmt = (n) => n.toLocaleString('en-US');
+const SEG_COLORS = ['#2E6BFF', '#3A86FF', '#4DA3FF', '#73B7F0', '#B9C4C9', '#F2C14E', '#F59E3B', '#F2762E', '#EB4D2A', '#D92B2B'];
+const KEY_STORE = 'rtts:key';
+
+// ---------- state ----------
+let google = null;
+let panorama = null;
+const game = {
+  clubs: [], round: 0, total: 0, history: [],
+  // per round
+  club: null, stadium: null, start: null, path: [], walked: 0,
+  prevDistance: null, distance: 0, over: true,
+  pickedLeague: null, pickedClub: null,
+};
+
+// ---------- small UI helpers ----------
+function show(el, on = true) { el.classList.toggle('hidden', !on); }
+function toast(msg, ms = 4000) {
+  const t = $('#toast');
+  t.textContent = msg;
+  show(t, true);
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => show(t, false), ms);
+}
+function openModal(id) { show($(id), true); $(id).querySelector('button, input')?.focus(); }
+function closeModals() { document.querySelectorAll('.modal').forEach((m) => show(m, false)); }
+
+// ---------- home ----------
+function renderHomeLeagues() {
+  $('#home-leagues').innerHTML = LEAGUES.map((l) => `
+    <div class="league-card">${flagSvg(l.flag, 66)}<b>${l.country}</b><span>${l.name}</span></div>`).join('');
+}
+
+// ---------- meter segments ----------
+function renderSegments(lit) {
+  $('#segments').innerHTML = SEG_COLORS.map((c, i) =>
+    `<i style="background:${c};opacity:${i < lit ? 1 : 0.22}"></i>`).join('');
+}
+
+// ---------- guess panel ----------
+function renderLeagues() {
+  game.pickedLeague = null;
+  game.pickedClub = null;
+  $('#guess-heading').textContent = 'Which league is it?';
+  show($('#league-grid'), true);
+  show($('#team-view'), false);
+  $('#league-grid').innerHTML = LEAGUES.map((l) => `
+    <button type="button" class="league-btn" data-league="${l.id}">
+      ${flagSvg(l.flag, 54)}<b>${l.country}</b><span>${l.name}</span>
+    </button>`).join('');
+  updateGuessButton();
+}
+
+function renderTeams(leagueId) {
+  const league = LEAGUES.find((l) => l.id === leagueId);
+  game.pickedLeague = leagueId;
+  game.pickedClub = null;
+  $('#guess-heading').textContent = 'Pick a club';
+  show($('#league-grid'), false);
+  show($('#team-view'), true);
+  $('#team-league').innerHTML = `${flagSvg(league.flag, 36)} ${league.country} · ${league.name}`;
+  const clubs = CLUBS.filter((c) => c.league === leagueId).sort((a, b) => a.name.localeCompare(b.name));
+  $('#team-grid').innerHTML = clubs.map((c) =>
+    `<button type="button" class="team-btn" data-club="${c.id}">${c.name}</button>`).join('');
+  updateGuessButton();
+}
+
+function pickTeam(id) {
+  game.pickedClub = CLUBS.find((c) => c.id === id) || null;
+  document.querySelectorAll('.team-btn').forEach((b) => b.classList.toggle('selected', b.dataset.club === id));
+  $('#guess-heading').textContent = game.pickedClub ? `Selected: ${game.pickedClub.name}` : 'Pick a club';
+  updateGuessButton();
+}
+
+function updateGuessButton() {
+  const btn = $('#guess-btn');
+  const ready = !!game.pickedClub && !game.over;
+  btn.disabled = !ready;
+  btn.textContent = ready ? `Guess: ${game.pickedClub.name}` : 'Guess';
+}
+
+// ---------- HUD ----------
+function updateHud() {
+  $('#round-chip').textContent = `Round ${game.round}/${ROUNDS}`;
+  $('#total-chip').textContent = `${fmt(game.total)} pts`;
+  $('#worth-chip').textContent = `Guess now: ${fmt(pointsAt(game.distance))}`;
+  $('#distance').textContent = `${formatKm(game.distance)} from the stadium`;
+  $('#walked').textContent = `Walked ${formatKm(game.walked)}`;
+  renderSegments(heatSegments(game.distance));
+}
+
+function setTrend(t) {
+  const el = $('#trend');
+  el.className = `trend ${t}`;
+  el.textContent = t === 'warmer' ? 'WARMER' : t === 'colder' ? 'COLDER' : '';
+}
+
+// ---------- Street View ----------
+function ensurePanorama() {
+  if (panorama) return panorama;
+  panorama = new google.maps.StreetViewPanorama($('#pano'), {
+    addressControl: false, // hides the street name and address box
+    showRoadLabels: false, // hides street names painted on the road
+    fullscreenControl: false,
+    enableCloseButton: false,
+    motionTracking: false,
+    motionTrackingControl: false,
+    imageDateControl: false,
+    panControl: false,
+    zoomControl: true,
+    linksControl: true,
+    clickToGo: true,
+    visible: true,
+  });
+  panorama.addListener('position_changed', onMove);
+  return panorama;
+}
+
+function onMove() {
+  if (game.over || !panorama) return;
+  const pos = panorama.getPosition();
+  if (!pos) return;
+  const { computeDistanceBetween } = google.maps.geometry.spherical;
+  const last = game.path[game.path.length - 1];
+  if (last) {
+    const step = computeDistanceBetween(last, pos);
+    if (step < 0.5) return; // same spot
+    game.walked += step;
+  }
+  game.path.push(pos);
+  const d = computeDistanceBetween(pos, game.stadium);
+  setTrend(trend(game.prevDistance, d));
+  game.prevDistance = d;
+  game.distance = d;
+  updateHud();
+  if (d < ARRIVED_DISTANCE) endRound(null, 'arrived');
+}
+
+// ---------- rounds ----------
+async function prepareRound(club) {
+  const stadium = await stadiumLocation(google, club);
+  const hp = HANDPICKED.find((h) => h.club === club.id);
+  let start = hp ? handpickedStart(google, hp) : null;
+  if (!start) start = await findStart(google, stadium);
+  return start ? { club, stadium, start } : null;
+}
+
+async function startRound() {
+  game.round += 1;
+  game.over = true;
+  show($('#result'), false);
+  show($('#loading'), true);
+  $('#loading-text').textContent = 'Finding a street 2 km from a stadium…';
+
+  let prepared = null;
+  // Try this round's club; if it has no Street View 2 km out, swap in a spare club.
+  while (!prepared && game.clubs.length) {
+    const club = game.clubs.shift();
+    try {
+      prepared = await prepareRound(club);
+    } catch (err) {
+      console.warn('Round setup failed for', club.id, err);
+    }
+    if (!prepared) console.info('No 2 km Street View start found for', club.name);
+  }
+  if (!prepared) {
+    show($('#loading'), false);
+    toast('Could not find Street View near the next stadiums. Try again.');
+    return showSummary();
+  }
+
+  Object.assign(game, {
+    club: prepared.club, stadium: prepared.stadium, start: prepared.start,
+    path: [], walked: 0, prevDistance: null,
+    distance: google.maps.geometry.spherical.computeDistanceBetween(prepared.start.position, prepared.stadium),
+    over: false,
+  });
+  renderLeagues();
+  setTrend('same');
+  updateHud();
+
+  const p = ensurePanorama();
+  p.setPano(prepared.start.pano);
+  p.setPov({ heading: prepared.start.heading, pitch: prepared.start.pitch || 0 });
+  p.setZoom(0);
+  show($('#loading'), false);
+}
+
+function endRound(guess, reason) {
+  if (game.over) return;
+  game.over = true;
+  updateGuessButton();
+  const { result, points } = reason === 'arrived'
+    ? { result: 'arrived', points: 0 }
+    : scoreGuess(game.club, guess, game.distance);
+  game.total += points;
+  game.history.push({ club: game.club, guess, result, points, distance: game.distance, walked: game.walked });
+
+  const verdict = {
+    correct: 'Correct', country: 'Right country, wrong club', wrong: 'Wrong club', arrived: 'You reached the ground',
+  }[result];
+  $('#result-verdict').textContent = verdict;
+  $('#result-verdict').className = `verdict ${result}`;
+  $('#result-club').textContent = `${game.club.name} · ${game.club.stadium}`;
+  $('#result-detail').textContent = reason === 'arrived'
+    ? `You walked ${formatKm(game.walked)} and arrived without guessing.`
+    : `You guessed ${guess.name} ${formatKm(game.distance)} from the ground, after walking ${formatKm(game.walked)}.`;
+  $('#result-points').textContent = `+${fmt(points)}`;
+  $('#result-total').textContent = `pts · total ${fmt(game.total)}`;
+  $('#next-btn').textContent = game.round >= ROUNDS ? 'See full time' : 'Next round';
+  show($('#result'), true);
+  drawResultMap();
+  updateHud();
+}
+
+let leafletMap = null;
+function drawResultMap() {
+  if (leafletMap) { leafletMap.remove(); leafletMap = null; }
+  const toLL = (p) => [p.lat(), p.lng()];
+  leafletMap = L.map('result-map', { zoomControl: true, attributionControl: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors',
+  }).addTo(leafletMap);
+  const start = toLL(game.start.position);
+  const walked = game.path.length ? game.path.map(toLL) : [start];
+  const here = walked[walked.length - 1];
+  const stadium = toLL(game.stadium);
+  L.polyline(walked, { color: '#C8161F', weight: 5, dashArray: '2 10', lineCap: 'round' }).addTo(leafletMap);
+  L.polyline([here, stadium], { color: '#35374A', weight: 3, dashArray: '8 8' }).addTo(leafletMap);
+  L.circleMarker(start, { radius: 8, color: '#FBFBF8', weight: 3, fillColor: '#35374A', fillOpacity: 1 })
+    .bindTooltip('Start · 2 km out', { permanent: true, direction: 'top' }).addTo(leafletMap);
+  L.circleMarker(here, { radius: 9, color: '#FBFBF8', weight: 3, fillColor: '#C8161F', fillOpacity: 1 })
+    .bindTooltip(game.history.at(-1).result === 'arrived' ? 'You arrived' : 'You guessed here', { permanent: true, direction: 'top' }).addTo(leafletMap);
+  L.circleMarker(stadium, { radius: 11, color: '#23242F', weight: 3, fillColor: '#7FB069', fillOpacity: 1 })
+    .bindTooltip(game.club.stadium, { permanent: true, direction: 'bottom' }).addTo(leafletMap);
+  leafletMap.fitBounds(L.latLngBounds([start, here, stadium]).pad(0.25));
+  setTimeout(() => leafletMap?.invalidateSize(), 50);
+}
+
+function showSummary() {
+  show($('#result'), false);
+  $('#summary-total').textContent = `${fmt(game.total)} points`;
+  $('#summary-list').innerHTML = game.history.map((h) => `
+    <li><b>${h.club.name}</b><span>${h.result === 'correct' ? 'Correct' : h.result === 'country' ? 'Right country' : h.result === 'arrived' ? 'Reached the ground' : 'Wrong'} · ${formatKm(h.distance)} out</span><em>+${fmt(h.points)}</em></li>`).join('');
+  show($('#summary'), true);
+}
+
+async function newGame() {
+  const key = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || localStorage.getItem(KEY_STORE);
+  if (!key) return openModal('#keygate');
+
+  show($('#home'), false);
+  show($('#game'), true);
+  show($('#summary'), false);
+  show($('#loading'), true);
+  $('#loading-text').textContent = 'Loading Street View…';
+  try {
+    google = await loadGoogleMaps(key);
+  } catch (err) {
+    show($('#loading'), false);
+    toast(err.message);
+    return;
+  }
+  // 5 clubs for the game plus spares in case a stadium has no Street View 2 km out.
+  Object.assign(game, { clubs: pickClubs(CLUBS, ROUNDS + 6), round: 0, total: 0, history: [] });
+  await startRound();
+}
+
+// ---------- events ----------
+document.addEventListener('click', (e) => {
+  const action = e.target.closest('[data-action]')?.dataset.action;
+  if (action === 'play') newGame();
+  if (action === 'howto') openModal('#howto');
+  if (e.target.closest('[data-close]')) closeModals();
+  const league = e.target.closest('[data-league]')?.dataset.league;
+  if (league) renderTeams(league);
+  const club = e.target.closest('[data-club]')?.dataset.club;
+  if (club) pickTeam(club);
+});
+
+$('#back-leagues').addEventListener('click', renderLeagues);
+$('#guess-btn').addEventListener('click', () => { if (game.pickedClub) endRound(game.pickedClub, 'guess'); });
+$('#to-start').addEventListener('click', () => {
+  if (!panorama || game.over) return;
+  panorama.setPano(game.start.pano);
+  panorama.setPov({ heading: game.start.heading, pitch: game.start.pitch || 0 });
+});
+$('#next-btn').addEventListener('click', () => {
+  if (game.round >= ROUNDS) showSummary();
+  else startRound();
+});
+$('#again-btn').addEventListener('click', newGame);
+$('#home-btn').addEventListener('click', () => { show($('#game'), false); show($('#home'), true); });
+$('#key-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('#key-input').value.trim();
+  if (!v) return;
+  localStorage.setItem(KEY_STORE, v);
+  closeModals();
+  newGame();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+window.addEventListener('rtts:auth-failure', () => {
+  show($('#loading'), false);
+  localStorage.removeItem(KEY_STORE);
+  toast('Google rejected the API key. Check that Maps JavaScript API is enabled, billing is on, and this site is allowed in the key’s website restrictions.', 12000);
+});
+
+renderHomeLeagues();
+renderSegments(1);
