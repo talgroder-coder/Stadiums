@@ -3,22 +3,29 @@
 export const START_DISTANCE = 1000; // metres from the stadium
 export const START_TOLERANCE = 200; // accept starts 0.8–1.2 km out
 export const ARRIVED_DISTANCE = 150; // closer than this = you reached the ground
-export const ROUNDS = 3;
+export const ROUNDS = 5;
+// Rounds 1-3: top flight from 1 km. Rounds 4-5: second division from 500 m (harder).
+export const ROUND_TIERS = [1, 1, 1, 2, 2];
+export const SECOND_TIER_DISTANCE = 500;
+/** Division (1 or 2) for a round number counted from 1. */
+export const tierFor = (round) => ROUND_TIERS[Math.max(0, Math.min(ROUNDS, round) - 1)] || 1;
+/** How far from the ground a round starts, in metres. */
+export const startDistanceFor = (round) => (tierFor(round) === 2 ? SECOND_TIER_DISTANCE : START_DISTANCE);
 export const MAX_POINTS = 1000;
 export const MIN_POINTS = 100;
 export const COUNTRY_POINTS = 150;
 
 /** Points a correct guess is worth at `distance` metres from the ground. */
-export function pointsAt(distance) {
-  const raw = Math.round((MAX_POINTS * distance) / START_DISTANCE);
+export function pointsAt(distance, start = START_DISTANCE) {
+  const raw = Math.round((MAX_POINTS * distance) / start);
   return Math.max(MIN_POINTS, Math.min(MAX_POINTS, raw));
 }
 
 /** Score a guess. Clubs in the same `group` (shared ground) all count as correct. */
-export function scoreGuess(answer, guess, distance, { countryCredit = true } = {}) {
+export function scoreGuess(answer, guess, distance, { countryCredit = true, start = START_DISTANCE } = {}) {
   if (!guess) return { result: 'none', points: 0 };
   const sameClub = guess.id === answer.id || (answer.group && guess.group === answer.group);
-  if (sameClub) return { result: 'correct', points: pointsAt(distance) };
+  if (sameClub) return { result: 'correct', points: pointsAt(distance, start) };
   // Right country only earns points when there is more than one country to choose from.
   if (countryCredit && guess.league === answer.league) return { result: 'country', points: COUNTRY_POINTS };
   return { result: 'wrong', points: 0 };

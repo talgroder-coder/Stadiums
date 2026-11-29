@@ -3,7 +3,7 @@ import { START_DISTANCE, START_TOLERANCE, ARRIVED_DISTANCE, parseStreetViewUrl }
 
 // Easy-route check for a start point.
 const ROUTE_ARROW_ANGLE = 70; // an arrow within 70° of the ground's direction
-const ROUTE_CHECKPOINTS = [200, 400, 600, 800]; // metres along the way
+const ROUTE_CHECKPOINTS = [0.2, 0.4, 0.6, 0.8]; // share of the way to the ground
 const ROUTE_GAP_RADIUS = 120; // street imagery within 120 m of each checkpoint
 
 let loading = null;
@@ -63,7 +63,8 @@ export async function stadiumLocation(google, club) {
  * Tries random compass bearings until one lands 0.8–1.2 km out.
  * Returns { pano, position, heading } or null.
  */
-export async function findStart(google, stadium, { tries = 16, rand = Math.random } = {}) {
+export async function findStart(google, stadium, { tries = 16, rand = Math.random, distance = START_DISTANCE } = {}) {
+  const tolerance = Math.round(distance * (START_TOLERANCE / START_DISTANCE));
   const sv = new google.maps.StreetViewService();
   const { computeOffset, computeDistanceBetween, computeHeading } = google.maps.geometry.spherical;
   const SVS = google.maps.StreetViewSource || {};
@@ -79,11 +80,11 @@ export async function findStart(google, stadium, { tries = 16, rand = Math.rando
     const sourceOptions = passes[Math.floor(n / tries)];
     const i = n % tries;
     const bearing = (offset + i * 137.5) % 360; // golden-angle spread
-    const target = computeOffset(stadium, START_DISTANCE, bearing);
+    const target = computeOffset(stadium, distance, bearing);
     try {
       const { data } = await sv.getPanorama({
         location: target,
-        radius: 250,
+        radius: Math.round(distance / 4),
         preference: google.maps.StreetViewPreference.NEAREST,
         ...sourceOptions,
       });
@@ -91,7 +92,7 @@ export async function findStart(google, stadium, { tries = 16, rand = Math.rando
       if (!position) { log.push('no position'); continue; }
       if (!isWalkableStreet(data)) { log.push('no arrows'); continue; }
       const d = computeDistanceBetween(position, stadium);
-      if (Math.abs(d - START_DISTANCE) > START_TOLERANCE) { log.push(`at ${Math.round(d)} m`); continue; }
+      if (Math.abs(d - distance) > tolerance) { log.push(`at ${Math.round(d)} m`); continue; }
       const toStadium = computeHeading(position, stadium);
       // An easy route: an arrow roughly towards the ground, and street imagery
       // all along the way there. Keep the first walkable spot as a fallback.
@@ -134,7 +135,8 @@ async function easyRoute(google, sv, data, position, stadium, sourceOptions) {
   const bearing = computeHeading(position, stadium);
   if (!pointsToward(data.links, bearing)) return { ok: false, why: 'no arrow towards the ground' };
   const total = computeDistanceBetween(position, stadium);
-  const checks = ROUTE_CHECKPOINTS.filter((m) => m < total - ARRIVED_DISTANCE).map(async (m) => {
+  const marks = ROUTE_CHECKPOINTS.map((f) => Math.round(f * total)).filter((m) => m < total - ARRIVED_DISTANCE);
+  const checks = marks.map(async (m) => {
     try {
       const { data: d } = await sv.getPanorama({
         location: computeOffset(position, m, bearing),
@@ -147,7 +149,7 @@ async function easyRoute(google, sv, data, position, stadium, sourceOptions) {
   });
   const results = await Promise.all(checks);
   const gap = results.indexOf(false);
-  return gap === -1 ? { ok: true } : { ok: false, why: `no street at ${ROUTE_CHECKPOINTS[gap]} m` };
+  return gap === -1 ? { ok: true } : { ok: false, why: `no street at ${marks[gap]} m` };
 }
 
 /**

@@ -6,6 +6,7 @@ import { STADIUM_INFO } from './data/stadiums.js';
 import { flagSvg, globeSvg } from './flags.js';
 import {
   ROUNDS, ARRIVED_DISTANCE, HINT_AFTER_COLD, pointsAt, scoreGuess, trend, heatSegments, pickClubs,
+  tierFor, startDistanceFor,
   nextColdStreak, relativeDirection,
 } from './logic.js';
 import { loadGoogleMaps, stadiumLocation, findStart, handpickedStart, findStadiumView } from './maps.js';
@@ -30,10 +31,15 @@ function setCountries(ids) {
   const clean = PLAYABLE.filter((x) => ids.includes(x));
   countries = clean.length ? clean : ['il'];
   try { localStorage.setItem(COUNTRIES_STORE, JSON.stringify(countries)); } catch { /* private mode */ }
-  LEAGUES = countries.map((x) => ALL_LEAGUES.find((l) => l.id === x));
-  CLUBS = ALL_CLUBS.filter((c) => countries.includes(c.league));
-  SINGLE_LEAGUE = LEAGUES.length === 1;
+  setTier(1);
   renderCountryButton();
+}
+// Which division the guess panel offers: 1 = top flight, 2 = second division.
+function setTier(tier) {
+  const ids = countries.map((x) => (tier === 2 ? `${x}2` : x));
+  LEAGUES = ids.map((x) => ALL_LEAGUES.find((l) => l.id === x)).filter(Boolean);
+  CLUBS = ALL_CLUBS.filter((c) => ids.includes(c.league));
+  SINGLE_LEAGUE = LEAGUES.length === 1;
 }
 function savedCountries() {
   try {
@@ -223,7 +229,7 @@ function updateGuessButton() {
   btn.classList.toggle('ready', ready);
   btn.innerHTML = ready
     ? `<span>${t('lockIn')}<span class="lock-club">: ${clubName(game.pickedClub)}</span></span>`
-    : t('readyToGuess');
+    : t('guessShort');
 }
 
 // Small "Ready to guess?" pill by default; the full panel opens on click
@@ -232,9 +238,7 @@ function setPanelOpen(open) {
   $('#guess-panel').classList.toggle('collapsed', !open);
   $('#guess-mini').setAttribute('aria-expanded', String(open));
 }
-function renderMiniFlags() {
-  $('#mini-flags').innerHTML = LEAGUES.map((l) => flagSvg(l.flag, 30)).join('');
-}
+function renderMiniFlags() { /* the Guess pill no longer shows flags */ }
 
 // ---------- HUD ----------
 // ---------- live score: 5 round dots, correct count, points ----------
@@ -250,26 +254,26 @@ function renderScorebug() {
   const dots = [];
   for (let i = 0; i < ROUNDS; i++) {
     const h = game.history[i];
-    if (h) dots.push(h.result === 'correct' ? `<i class="sb-dot ok">${CHECK}</i>` : `<i class="sb-dot miss">${CROSS}</i>`);
-    else if (i === game.round - 1 && !game.over) dots.push('<i class="sb-dot now"></i>');
-    else dots.push('<i class="sb-dot"></i>');
+    const t2 = tierFor(i + 1) === 2 ? ' t2' : '';
+    if (h) dots.push(h.result === 'correct' ? `<i class="sb-dot ok${t2}">${CHECK}</i>` : `<i class="sb-dot miss${t2}">${CROSS}</i>`);
+    else if (i === game.round - 1 && !game.over) dots.push(`<i class="sb-dot now${t2}"></i>`);
+    else dots.push(`<i class="sb-dot${t2}"></i>`);
   }
   const rounds = $('#sb-rounds');
   rounds.innerHTML = dots.join('');
   rounds.setAttribute('aria-label', t('roundsAria', { r: Math.max(game.round, 1), n: ROUNDS, c: game.correct }));
-  $('#correct-chip').textContent = t('correctChip', { c: game.correct, n: ROUNDS });
   $('#total-chip').textContent = t('pts', { n: num(game.total) });
-  if (game.correct !== lastScore.correct) bump($('#correct-chip'));
+  if (game.correct !== lastScore.correct) bump(rounds);
   if (game.total !== lastScore.total) bump($('#total-chip'));
   lastScore = { correct: game.correct, total: game.total };
 }
 
 function updateHud() {
   renderScorebug();
-  $('#worth-chip').textContent = t('guessNow', { n: num(pointsAt(game.distance)) });
+  $('#worth-chip').textContent = t('guessNow', { n: num(pointsAt(game.distance, game.startDist)) });
   $('#distance').textContent = t('fromStadium', { km: km(game.distance) });
   $('#walked').textContent = t('walked', { km: km(game.walked) });
-  renderSegments(heatSegments(game.distance));
+  renderSegments(heatSegments(game.distance, (game.startDist || 1000) * 1.25));
 }
 
 function setTrend(tr) {
@@ -341,11 +345,11 @@ function onMove() {
 }
 
 // ---------- rounds ----------
-async function prepareRound(club) {
+async function prepareRound(club, distance) {
   const stadium = await stadiumLocation(google, club);
   const hp = HANDPICKED.find((h) => h.club === club.id);
   let start = hp ? handpickedStart(google, hp) : null;
-  if (!start) start = await findStart(google, stadium);
+  if (!start) start = await findStart(google, stadium, { distance });
   return start ? { club, stadium, start } : null;
 }
 
@@ -355,15 +359,19 @@ async function startRound() {
   show($('#result'), false);
   show($('#loading'), true);
 
+  const tier = tierFor(game.round);
+  const startDist = startDistanceFor(game.round);
+  setTier(tier);
+  const queue = tier === 2 ? game.clubs2 : game.clubs;
   let prepared = null;
   let attempts = 0;
-  // Try this round's club; if it has no walkable Street View 1 km out, try another club.
-  while (!prepared && game.clubs.length && attempts < 8) {
+  // Try this round's club; if it has no walkable Street View start, try another club.
+  while (!prepared && queue.length && attempts < 8) {
     attempts += 1;
-    const club = game.clubs.shift();
-    $('#loading-text').textContent = attempts === 1 ? t('loadingFirst') : t('loadingMore', { n: attempts });
+    const club = queue.shift();
+    $('#loading-text').textContent = attempts === 1 ? t(tier === 2 ? 'loadingTier2' : 'loadingFirst') : t('loadingMore', { n: attempts });
     try {
-      prepared = await prepareRound(club);
+      prepared = await prepareRound(club, startDist);
     } catch (err) {
       console.warn('Round setup failed for', club.id, err);
     }
@@ -383,7 +391,7 @@ async function startRound() {
   }
 
   Object.assign(game, {
-    club: prepared.club, stadium: prepared.stadium, start: prepared.start,
+    club: prepared.club, stadium: prepared.stadium, start: prepared.start, tier, startDist,
     path: [], walked: 0, prevDistance: null, coldStreak: 0, hint: false,
     distance: google.maps.geometry.spherical.computeDistanceBetween(prepared.start.position, prepared.stadium),
     over: false,
@@ -410,7 +418,7 @@ function endRound(guess, reason) {
   setPanelOpen(false);
   const { result, points } = reason === 'arrived'
     ? { result: 'arrived', points: 0 }
-    : scoreGuess(game.club, guess, game.distance, { countryCredit: !SINGLE_LEAGUE });
+    : scoreGuess(game.club, guess, game.distance, { countryCredit: !SINGLE_LEAGUE, start: game.startDist });
   game.total += points;
   if (result === 'correct') game.correct += 1;
   game.history.push({ club: game.club, guess, result, points, distance: game.distance, walked: game.walked });
@@ -633,7 +641,9 @@ async function newGame() {
   // The whole club list, shuffled: rounds take clubs from the front and skip
   // any club with no walkable Street View 1 km out.
   renderMiniFlags();
-  Object.assign(game, { clubs: pickClubs(CLUBS, CLUBS.length), round: 0, total: 0, correct: 0, history: [] });
+  const pool = (tier) => { setTier(tier); return pickClubs(CLUBS.filter((c) => !c.noStart), CLUBS.length); };
+  const clubs2 = pool(2);
+  Object.assign(game, { clubs: pool(1), clubs2, round: 0, total: 0, correct: 0, history: [] });
   lastScore = { correct: 0, total: 0 };
   await startRound();
 }
@@ -748,9 +758,20 @@ $('#suggest-form').addEventListener('submit', async (e) => {
 });
 
 function nextStep() {
-  if (game.round >= ROUNDS) showSummary();
-  else startRound();
+  if (game.round >= ROUNDS) return showSummary();
+  if (tierFor(game.round + 1) === 2 && tierFor(game.round) === 1) return showTier2Intro();
+  startRound();
 }
+// Before round 4: tell players the last two are harder (second division, 500 m).
+function showTier2Intro() {
+  const flags = countries.map((x) => flagSvg(leagueById(x).flag, 28)).join('');
+  $('#tier2-flags').innerHTML = flags;
+  $('#tier2-leagues').textContent = countries.map((x) => leagueName(ALL_LEAGUES.find((l) => l.id === `${x}2`))).join(' · ');
+  show($('#result'), false);
+  show($('#tier2'), true);
+  $('#tier2-go').focus();
+}
+$('#tier2-go').addEventListener('click', () => { show($('#tier2'), false); startRound(); });
 $('#next-btn').addEventListener('click', () => {
   const stage = suggestionDue();
   if (stage) openSuggest(stage, nextStep);

@@ -67,7 +67,7 @@ test('club data is complete', () => {
     assert.ok(Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180, c.id);
   }
   const counts = Object.fromEntries(LEAGUES.map((l) => [l.id, CLUBS.filter((c) => c.league === l.id).length]));
-  assert.deepEqual(counts, { en: 20, es: 20, it: 20, de: 18, ar: 30, fr: 11, il: 14 });
+  assert.deepEqual(counts, { en: 20, es: 20, it: 20, de: 18, ar: 30, fr: 18, il: 14, il2: 16, en2: 24, es2: 22, it2: 20, de2: 18, fr2: 18, ar2: 36 });
 });
 
 test('starts must be Google street imagery with arrows', async () => {
@@ -96,7 +96,7 @@ test('no country credit when only one league is active', () => {
 
 test('every playable stadium has facts for the result screen', async () => {
   const { STADIUM_INFO } = await import('../src/data/stadiums.js');
-  for (const c of CLUBS.filter((x) => x.league !== 'fr')) {
+  for (const c of CLUBS.filter((x) => !x.league.endsWith('2'))) {
     const info = STADIUM_INFO[c.stadium];
     assert.ok(info, `no info for ${c.stadium}`);
     assert.ok(info.facts.length >= 2, c.stadium);
@@ -110,7 +110,7 @@ test('every English string has a Hebrew translation, and every active club a Heb
   assert.deepEqual(missing, []);
   for (const c of CLUBS) assert.ok(CLUB_HE[c.id], c.id);
   const { STADIUM_INFO } = await import('../src/data/stadiums.js');
-  for (const c of CLUBS.filter((x) => x.league !== 'fr')) {
+  for (const c of CLUBS.filter((x) => !x.league.endsWith('2'))) {
     const he = STADIUM_INFO[c.stadium].he;
     assert.ok(he?.name && he?.city && he?.facts?.length >= 2, c.stadium);
   }
@@ -131,7 +131,8 @@ test('leaderboard helpers', async () => {
 test('every playable country has a league, a Hebrew name and unique club ids', async () => {
   const { PLAYABLE, LEAGUES } = await import('../src/data/clubs.js');
   const { _test } = await import('../src/i18n.js');
-  assert.deepEqual(PLAYABLE, ['il', 'en', 'es', 'it', 'de', 'ar']);
+  assert.deepEqual(PLAYABLE, ['il', 'en', 'es', 'it', 'de', 'fr', 'ar']);
+  for (const id of PLAYABLE) assert.ok(LEAGUES.find((l) => l.id === `${id}2`), `${id}2`);
   for (const id of PLAYABLE) assert.ok(LEAGUES.find((l) => l.id === id) && _test.LEAGUE_HE[id], id);
   const ids = CLUBS.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
@@ -156,4 +157,13 @@ test('start arrows: one must point roughly towards the ground', async () => {
   assert.equal(pointsToward([{ heading: 200 }], 20), false); // only away from it
   assert.equal(pointsToward([{ heading: 200 }, { heading: 95 }], 30), true);
   assert.equal(pointsToward([], 0), false);
+});
+
+test('rounds 1-3 are top flight from 1 km, rounds 4-5 second division from 500 m', async () => {
+  const { tierFor, startDistanceFor, pointsAt, ROUNDS } = await import('../src/logic.js');
+  assert.equal(ROUNDS, 5);
+  assert.deepEqual([1, 2, 3, 4, 5].map(tierFor), [1, 1, 1, 2, 2]);
+  assert.deepEqual([1, 3, 4, 5].map(startDistanceFor), [1000, 1000, 500, 500]);
+  assert.equal(pointsAt(500, 500), 1000);
+  assert.equal(pointsAt(250, 500), 500);
 });

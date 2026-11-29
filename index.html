@@ -200,27 +200,26 @@
 
     <div class="tab tab-meter" aria-live="polite">
       <div class="meter-top">
-        <span id="distance">– km from the stadium</span>
+        <span id="distance">Distance: –</span>
         <span id="trend" class="trend"></span>
       </div>
       <div id="segments" class="segments" aria-hidden="true"></div>
-      <div class="meter-ends"><span data-i18n="cold">Cold</span><span data-i18n="hot">Hot</span></div>
       <div id="hint" class="hint hidden" role="status">
-        <svg id="hint-arrow" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#FBFBF8"/><path d="M17 6 L25 20 L19 18 L19 28 L15 28 L15 18 L9 20 Z" fill="#C8161F"/></svg>
-        <span><b data-i18n="hintLabel">Hint:</b> <span data-i18n="hintPrefix">the stadium is</span> <span id="hint-text">ahead</span></span>
+        <b data-i18n="goThere">Go there:</b>
+        <svg id="hint-arrow" width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#FBFBF8"/><path d="M17 6 L25 20 L19 18 L19 28 L15 28 L15 18 L9 20 Z" fill="#E8590C"/></svg>
+        <span id="hint-text" class="sr-only"></span>
       </div>
     </div>
 
     <div class="tab tab-chips" aria-live="polite">
       <span class="chip sb-rounds" id="sb-rounds" role="img"></span>
-      <span class="chip sb-correct" id="correct-chip">0/3 correct</span>
       <span class="chip" id="total-chip">0 pts</span>
       <span class="chip chip-red" id="worth-chip">Guess now: 1,000</span>
     </div>
 
     <div id="guess-panel" class="guess-panel collapsed">
       <button type="button" class="guess-mini" id="guess-mini" aria-expanded="false" aria-controls="guess-full">
-        <span class="mini-text" data-i18n="readyToGuess">Ready to guess?</span><span id="mini-flags" class="mini-flags" aria-hidden="true"></span>
+        <span class="mini-text" data-i18n="guessShort">Guess</span>
       </button>
       <div class="guess-tab"><span id="guess-heading">Which league is it?</span>
         <button type="button" class="tab-close" id="guess-close" aria-label="Close" data-i18n-aria="closeGuess">
@@ -251,7 +250,18 @@
           <span id="walked">Walked 0.0 km</span>
         </span>
       </div>
-      <button type="button" class="btn btn-guess" id="guess-btn">Ready to guess?</button>
+      <button type="button" class="btn btn-guess" id="guess-btn">Guess</button>
+    </div>
+
+    <div id="tier2" class="overlay center hidden" role="dialog" aria-modal="true" aria-labelledby="tier2-title">
+      <div class="tier2-card">
+        <span class="tier2-badge" data-i18n="tier2Badge">Bonus rounds · harder</span>
+        <h2 id="tier2-title" data-i18n="tier2Title">Second division!</h2>
+        <div id="tier2-flags" class="tier2-flags" aria-hidden="true"></div>
+        <p id="tier2-leagues" class="tier2-leagues"></p>
+        <p data-i18n-html="tier2Text">The last two grounds are from the <b>second division</b>, and you start only <b>500 m</b> away.</p>
+        <button type="button" class="btn btn-kickoff" id="tier2-go" data-i18n="tier2Go">Bring it on</button>
+      </div>
     </div>
 
     <div id="loading" class="overlay center hidden">
@@ -325,6 +335,7 @@
         <li data-i18n-html="rule7"></li>
         <li data-i18n-html="rule8"></li>
         <li data-i18n-html="rule9"></li>
+        <li data-i18n-html="rule10"></li>
       </ol>
       <button type="button" class="btn btn-red" data-close data-i18n="gotIt">Got it</button>
     </div>

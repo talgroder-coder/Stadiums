@@ -7,9 +7,32 @@ import ES from './facts/es.js';
 import IT from './facts/it.js';
 import DE from './facts/de.js';
 import AR from './facts/ar.js';
+import FR from './facts/fr.js';
 
 export const STADIUM_INFO = {
-  ...EN, ...ES, ...IT, ...DE, ...AR,
+  'Estadio La Cartuja': {
+    opened: 1999, seats: 70000, approx: true,
+    facts: [
+      'Real Betis’ temporary home while the Benito Villamarín is rebuilt.',
+      'Built for the 1999 World Athletics Championships, on the Isla de la Cartuja by the Guadalquivir.',
+    ],
+    he: { name: 'אצטדיון לה קרטוחה', city: 'סביליה', facts: [
+      'הבית הזמני של בטיס, בזמן שהבניטו וייאמרין נבנה מחדש.',
+      'נבנה לאליפות העולם באתלטיקה 1999, על האי לה קרטוחה ליד נהר הגוואדלקיביר.',
+    ] },
+  },
+  'Rehovot Stadium': {
+    opened: 2026, seats: 6000, approx: true,
+    facts: [
+      'Brand new: Hapoel Ramat Gan christened it in July 2026, back in the top flight after 13 years.',
+      'Ramat Gan host here until the old national stadium in Ramat Gan meets top-flight standards.',
+    ],
+    he: { name: 'אצטדיון רחובות', city: 'רחובות', facts: [
+      'חדש לגמרי: הפועל רמת גן חנכה אותו ביולי 2026, בחזרה לליגת העל אחרי 13 שנה.',
+      'רמת גן מארחת כאן עד שהאצטדיון הלאומי לשעבר ברמת גן יעמוד בדרישות ליגת העל.',
+    ] },
+  },
+  ...EN, ...ES, ...IT, ...DE, ...AR, ...FR,
   'Bloomfield Stadium': {
     opened: 1962,
     seats: 29400,
@@ -98,7 +121,7 @@ export const STADIUM_INFO = {
       'Nicknamed “the Diamond”, with a golden ball sculpture outside.',
       'Its first game, in November 2012, was a 2–1 Maccabi Netanya win over Hapoel Tel Aviv.',
       'It replaced the old Sar-Tov Stadium, known to fans as HaKufsa, “the Box”.',
-      'One of the venues of the 2013 UEFA Under-21 Euro.',
+      'Ironi Kiryat Shmona also play their home games here, while their own ground in the north is repaired after war damage.',
     ],
     he: {
       name: 'אצטדיון נתניה',
@@ -107,7 +130,7 @@ export const STADIUM_INFO = {
         'מכונה "היהלום", ובכניסה עומד פסל של כדור זהב.',
         'המשחק הראשון בו, בנובמבר 2012, הסתיים בניצחון 2–1 של מכבי נתניה על הפועל תל אביב.',
         'הוא החליף את אצטדיון שר־טוב הישן, שהאוהדים קראו לו "הקופסה".',
-        'אחד האצטדיונים של אליפות אירופה עד גיל 21 ב־2013.',
+        'גם עירוני קריית שמונה מארחת כאן, עד שהמגרש שלה בצפון ישוקם מנזקי המלחמה.',
       ],
     },
   },
@@ -130,19 +153,19 @@ export const STADIUM_INFO = {
       ],
     },
   },
-  'Green Stadium': {
+  'Barel Stadium': {
     opened: 1965,
     seats: 5200,
     facts: [
-      'It used to be called George Meany Stadium.',
+      'Better known as the Green Stadium, and before that George Meany Stadium.',
       'Ironi Tiberias play their top-flight games here, because their own stadium in Tiberias doesn’t meet the league’s standards.',
       'Clubs from Nof HaGalil and the area use it too.',
     ],
     he: {
-      name: 'אצטדיון גרין',
+      name: 'אצטדיון בראל',
       city: 'נוף הגליל',
       facts: [
-        'בעבר נקרא אצטדיון ג׳ורג׳ מיני.',
+        'מוכר יותר בשם אצטדיון גרין, ולפני כן אצטדיון ג׳ורג׳ מיני.',
         'עירוני טבריה משחקת כאן בליגת העל, כי האצטדיון שלה בטבריה לא עומד בדרישות הליגה.',
         'גם קבוצות מנוף הגליל והסביבה משחקות בו.',
       ],

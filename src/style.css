@@ -103,6 +103,17 @@ h1, h2, h3 { font-family: var(--cond); margin: 0; }
 #suggest-text { width: 100%; min-height: 110px; border-radius: 10px; border: 2px solid #D9D9D9; padding: 10px 12px; font: inherit; font-size: 17px; resize: vertical; color: var(--black); background: var(--white); }
 #suggest-text:focus { outline: none; border-color: var(--orange); }
 
+.tier2-card { background: var(--white); color: var(--black); border-radius: 18px; padding: 26px 24px; width: min(440px, 92vw); text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); border-top: 8px solid var(--orange); }
+.tier2-badge { background: var(--black); color: var(--orange); font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; }
+.tier2-card h2 { font-size: 48px; line-height: 1; }
+.tier2-flags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.tier2-flags .flag { border-radius: 3px; }
+.tier2-leagues { margin: 0; font-family: var(--cond); font-weight: 700; font-size: 19px; color: #555; }
+.tier2-card p { margin: 0; font-size: 18px; line-height: 1.45; }
+.tier2-card b { color: var(--orange-2); }
+.tier2-card .btn-kickoff { width: 100%; font-size: 30px; min-height: 62px; }
+.sb-dot.t2 { border-radius: 4px; }
+
 /* scene motion; the pint drains when you press the button */
 .bubble { animation: pov-rise 3.2s linear infinite; }
 .b2 { animation-delay: .6s; } .b3 { animation-delay: 1.3s; } .b4 { animation-delay: 2s; } .b5 { animation-delay: 2.6s; }
@@ -153,9 +164,9 @@ h1, h2, h3 { font-family: var(--cond); margin: 0; }
 .trend.warmer { color: var(--orange); }
 .trend.colder { color: #8CC8FF; }
 .segments { display: flex; gap: 3px; }
-.segments i { flex: 1; height: 8px; border-radius: 4px; transition: opacity 0.3s; }
-.meter-ends { display: flex; justify-content: space-between; font-family: var(--cond); font-size: 15px; color: var(--on-dark-muted); }
-.hint { display: flex; align-items: center; gap: 10px; background: #2E2111; border: 1px solid #5A3D17; border-radius: 8px; padding: 6px 10px; font-size: 17px; color: var(--white); }
+.segments i { flex: 1; height: 6px; border-radius: 4px; transition: opacity 0.3s; }
+.hint { display: flex; align-items: center; gap: 8px; background: #2E2111; border: 1px solid #5A3D17; border-radius: 8px; padding: 3px 10px; font-size: 17px; color: var(--white); align-self: flex-start; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hint b { font-family: var(--cond); font-size: 19px; color: var(--orange); }
 #hint-arrow { flex: none; transition: transform 0.25s ease-out; }
 #hint-arrow path { fill: var(--orange-2); }
@@ -207,11 +218,11 @@ h1, h2, h3 { font-family: var(--cond); margin: 0; }
 .team-btn:hover { border-color: var(--orange-2); }
 .team-btn.selected { background: var(--orange); border-color: var(--black); color: var(--black); font-weight: 800; }
 
-.bottombar { position: absolute; left: 14px; right: 14px; bottom: 0; min-height: 80px; background: rgba(17, 17, 17, 0.95); border-radius: 14px 14px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); z-index: 6; }
+.bottombar { position: absolute; left: 14px; right: 14px; bottom: 0; min-height: 64px; background: rgba(17, 17, 17, 0.95); border-radius: 14px 14px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); z-index: 6; }
 .bar-left { display: flex; align-items: center; gap: 12px; }
 #to-start { background: var(--black-3); color: var(--white); }
 #to-start:hover { background: #3A3A3A; }
-.walked { display: inline-flex; align-items: center; gap: 8px; font-family: var(--cond); font-weight: 600; font-size: 22px; margin-left: 8px; white-space: nowrap; }
+.walked { display: inline-flex; align-items: center; gap: 6px; font-family: var(--cond); font-weight: 600; font-size: 19px; margin-left: 8px; white-space: nowrap; }
 .btn-guess { background: var(--orange); color: var(--black); font-size: 30px; font-weight: 800; padding: 0 28px; min-height: 58px; border-radius: 10px; box-shadow: 0 0 0 4px rgba(255, 169, 77, 0.35); }
 .btn-guess:hover { background: var(--orange-2); }
 .btn-guess:not(.ready) { display: none; } /* the "Ready to guess?" pill asks; this appears once a club is picked */
@@ -337,27 +348,32 @@ h1, h2, h3 { font-family: var(--cond); margin: 0; }
   .btn-wood { width: 100%; }
 
   .tab-title { display: none; }
-  .tab-meter { left: 0; transform: none; border-radius: 0 0 14px 0; min-width: 0; width: calc(100vw - 142px); padding: 8px 12px; gap: 6px; }
-  .meter-top { font-size: 19px; flex-direction: column; gap: 0; }
-  .trend { font-size: 16px; }
-  .hint { font-size: 14px; padding: 5px 8px; }
+  .tab-meter { left: 0; transform: none; border-radius: 0 0 12px 0; min-width: 0; width: auto; max-width: calc(100vw - 150px); padding: 6px 10px; gap: 4px; }
+  .meter-top { font-size: 18px; gap: 8px; }
+  .trend { font-size: 14px; }
+  .segments i { height: 4px; }
+  .hint { font-size: 14px; padding: 2px 8px; gap: 6px; }
   .hint b { font-size: 16px; }
-  #hint-arrow { width: 28px; height: 28px; }
-  .tab-chips { flex-direction: column; align-items: stretch; padding: 8px; gap: 6px; width: 136px; }
-  .chip { font-size: 16px; text-align: center; padding: 5px 6px; overflow: hidden; text-overflow: ellipsis; }
+  #hint-arrow { width: 24px; height: 24px; }
+  .tab-chips { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; padding: 6px; gap: 4px; width: 142px; border-radius: 0 0 0 12px; }
+  .tab-chips .chip { flex: 1 1 auto; }
+  .tab-chips .sb-rounds { flex-basis: 100%; }
+  .chip { font-size: 15px; text-align: center; padding: 3px 6px; overflow: hidden; text-overflow: ellipsis; }
   .sb-rounds { justify-content: center; gap: 4px; padding: 5px 4px; }
-  .sb-dot { width: 18px; height: 18px; }
-  .bottombar { left: 0; right: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); min-height: 68px; border-radius: 16px 16px 0 0; }
+  .sb-dot { width: 16px; height: 16px; }
+  .bottombar { left: 0; right: 0; padding: 5px 10px calc(5px + env(safe-area-inset-bottom)); min-height: 48px; border-radius: 12px 12px 0 0; }
   .bar-left { gap: 10px; }
   .bar-left [data-action="howto"] { display: none; }
-  .btn-icon { width: 52px; }
-  .walked { font-size: 18px; margin-left: 0; }
-  .btn-guess { font-size: 20px; padding: 0 14px; min-height: 52px; max-width: 58vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 52px; }
+  .btn-icon { width: 40px; min-height: 38px; }
+  .btn-icon svg { width: 20px; height: 20px; }
+  .walked { font-size: 15px; margin-left: 0; }
+  .walked svg { width: 15px; height: 20px; }
+  .btn-guess { font-size: 19px; padding: 0 14px; min-height: 40px; max-width: 58vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 40px; }
   .btn-guess:not(.ready) { display: none; }
   .btn-guess .lock-club { display: none; } /* club name is already shown above the list */
   .btn-guess::after { content: ' \2192'; }
-  .guess-panel { bottom: calc(78px + env(safe-area-inset-bottom)); right: 8px; max-width: calc(100vw - 16px); }
-  .guess-mini { font-size: 24px; min-height: 54px; padding: 8px 16px; }
+  .guess-panel { bottom: calc(56px + env(safe-area-inset-bottom)); right: 8px; max-width: calc(100vw - 16px); }
+  .guess-mini { font-size: 22px; min-height: 46px; padding: 6px 20px; }
   .league-btn { padding: 6px 4px; }
   .league-btn span { display: none; }
   .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 34vh; }

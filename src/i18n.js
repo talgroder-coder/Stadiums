@@ -55,7 +55,9 @@ const STRINGS = {
 
     game: 'Game',
     streetView: 'Street View',
-    fromStadium: '{km} from the stadium',
+    fromStadium: 'Distance: {km}',
+    goThere: 'Go there:',
+    guessShort: 'Guess',
     warmer: 'WARMER',
     colder: 'COLDER',
     cold: 'Cold',
@@ -82,6 +84,12 @@ const STRINGS = {
 
     loadingPub: 'Leaving the pub…',
     loadingFirst: 'Walking out with the fans… finding a street 1 km from the ground',
+    loadingTier2: 'Second division… finding a street 500 m from the ground',
+    tier2Badge: 'Bonus rounds · harder',
+    tier2Title: 'Second division!',
+    tier2Text: 'The last two grounds are from the <b>second division</b>, and you start only <b>500 m</b> away.',
+    tier2Go: 'Bring it on',
+    rule10: 'Rounds 4 and 5 are harder: <b>second-division</b> clubs, starting <b>500 m</b> away.',
     loadingMore: 'Still looking for a good street… ({n})',
     noStreetFirst: 'Couldn’t find a walkable street near the stadiums just now. Press the button to try again.',
     noStreetNext: 'Couldn’t find a walkable street for the next round, so the game ends here.',
@@ -210,7 +218,9 @@ const STRINGS = {
 
     game: 'משחק',
     streetView: 'תצוגת רחוב',
-    fromStadium: '{km} מהאצטדיון',
+    fromStadium: 'מרחק: {km}',
+    goThere: 'לכיוון:',
+    guessShort: 'ניחוש',
     warmer: 'חם יותר',
     colder: 'קר יותר',
     cold: 'קר',
@@ -237,6 +247,12 @@ const STRINGS = {
 
     loadingPub: 'יוצאים מהפאב…',
     loadingFirst: 'הולכים עם האוהדים… מחפשים רחוב 1 ק״מ מהאצטדיון',
+    loadingTier2: 'ליגה שנייה… מחפשים רחוב 500 מטר מהאצטדיון',
+    tier2Badge: 'סיבובי בונוס · קשה יותר',
+    tier2Title: 'ליגה שנייה!',
+    tier2Text: 'שני המגרשים האחרונים הם של קבוצות <b>מהליגה השנייה</b>, ומתחילים רק <b>500 מטר</b> מהאצטדיון.',
+    tier2Go: 'קדימה',
+    rule10: 'סיבובים 4 ו־5 קשים יותר: קבוצות <b>מהליגה השנייה</b>, ומתחילים <b>500 מטר</b> מהאצטדיון.',
     loadingMore: 'עדיין מחפשים רחוב טוב… ({n})',
     noStreetFirst: 'לא מצאנו כרגע רחוב להליכה ליד האצטדיונים. לחץ שוב על הכפתור כדי לנסות.',
     noStreetNext: 'לא מצאנו רחוב להליכה לסיבוב הבא, אז המשחק נגמר כאן.',
@@ -321,6 +337,8 @@ const LEAGUE_HE = {
   en: ['אנגליה', 'פרמייר ליג'], es: ['ספרד', 'לה ליגה'], it: ['איטליה', 'סרייה A'],
   de: ['גרמניה', 'בונדסליגה'], fr: ['צרפת', 'ליג 1'], il: ['ישראל', 'ליגת העל'],
   ar: ['ארגנטינה', 'הליגה המקצוענית'],
+  il2: ['ישראל', 'הליגה הלאומית'], en2: ['אנגליה', 'צ׳מפיונשיפ'], es2: ['ספרד', 'סגונדה'], it2: ['איטליה', 'סרייה B'],
+  de2: ['גרמניה', 'בונדסליגה 2'], fr2: ['צרפת', 'ליג 2'], ar2: ['ארגנטינה', 'פרימרה נסיונל'],
 };
 const CLUB_HE = {
   // Israel
@@ -361,6 +379,47 @@ const CLUB_HE = {
   lanus: 'לאנוס', newells: 'ניואלס אולד בויז', platense: 'פלטנסה', 'racing-club': 'ראסינג קלוב',
   river: 'ריבר פלייט', 'rosario-central': 'רוסאריו סנטרל', 'san-lorenzo': 'סן לורנסו', sarmiento: 'סרמיינטו',
   talleres: 'טאז׳רס', tigre: 'טיגרה', 'union-sf': 'אוניון סנטה פה', velez: 'ולס סרספילד',
+  // France (Ligue 1 + Ligue 2)
+  angers: 'אנז׳ה', auxerre: 'אוסר', brest: 'ברסט', 'le-havre': 'לה האבר', 'le-mans': 'לה מאן', lorient: 'לוריין',
+  toulouse: 'טולוז', troyes: 'טרואה', annecy: 'אנסי', boulogne: 'בולון', clermont: 'קלרמון', dijon: 'דיז׳ון',
+  dunkerque: 'דנקרק', grenoble: 'גרנובל', guingamp: 'גנגאן', laval: 'לאבאל', metz: 'מץ', montpellier: 'מונפלייה',
+  nancy: 'נאנסי', pau: 'פאו', 'red-star': 'רד סטאר', reims: 'ריימס', rodez: 'רודז', 'saint-etienne': 'סנט אטיין', sochaux: 'סושו',
+  // Israel – Liga Leumit
+  'bnei-yehuda': 'בני יהודה', 'kafr-qasim': 'כפר קאסם', 'kiryat-yam': 'מ.ס. קריית ים', 'hapoel-acre': 'הפועל עכו',
+  'hapoel-afula': 'הפועל עפולה', 'kfar-saba': 'הפועל כפר סבא', 'kfar-shalem': 'הפועל כפר שלם', raanana: 'הפועל רעננה',
+  rishon: 'הפועל ראשון לציון', modiin: 'עירוני מודיעין', nazareth: 'מכבי אחי נצרת', herzliya: 'מכבי הרצליה',
+  'kiryat-gat': 'מכבי קריית גת', jaffa: 'מכבי יפו',
+  // England – Championship
+  birmingham: 'ברמינגהאם סיטי', blackburn: 'בלקברן', bolton: 'בולטון', 'bristol-city': 'בריסטול סיטי', burnley: 'ברנלי',
+  cardiff: 'קארדיף סיטי', charlton: 'צ׳רלטון', derby: 'דרבי קאונטי', lincoln: 'לינקולן סיטי', middlesbrough: 'מידלסברו',
+  millwall: 'מילוול', norwich: 'נוריץ׳ סיטי', portsmouth: 'פורטסמות׳', preston: 'פרסטון', qpr: 'קווינס פארק ריינג׳רס',
+  'sheffield-utd': 'שפילד יונייטד', southampton: 'סאות׳המפטון', stoke: 'סטוק סיטי', swansea: 'סוונסי', watford: 'ווטפורד',
+  wba: 'ווסטברומיץ׳', 'west-ham': 'ווסטהאם', wolves: 'וולבס', wrexham: 'רקסהאם',
+  // Spain – Segunda
+  albacete: 'אלבסטה', almeria: 'אלמריה', andorra: 'אנדורה', burgos: 'בורגוס', cadiz: 'קדיס', castellon: 'קסטיון',
+  'celta-b': 'סלטה B', ceuta: 'סאוטה', cordoba: 'קורדובה', eibar: 'אייבר', eldense: 'אלדנסה', girona: 'ג׳ירונה',
+  granada: 'גרנדה', 'las-palmas': 'לאס פלמאס', leganes: 'לגאנס', mallorca: 'מיורקה', oviedo: 'ריאל אוביידו',
+  'real-sociedad-b': 'ריאל סוסיאדד B', sabadell: 'סבאדל', sporting: 'ספורטינג חיחון', tenerife: 'טנריפה', valladolid: 'ריאל ויאדוליד',
+  // Italy – Serie B
+  arezzo: 'ארצו', ascoli: 'אסקולי', avellino: 'אבלינו', benevento: 'בנבנטו', carrarese: 'קררזה', catanzaro: 'קטנצרו',
+  cesena: 'צ׳זנה', cremonese: 'קרמונזה', empoli: 'אמפולי', verona: 'הלאס ורונה', 'juve-stabia': 'יובה סטביה',
+  mantova: 'מנטובה', modena: 'מודנה', padova: 'פדובה', palermo: 'פלרמו', pisa: 'פיזה', sampdoria: 'סמפדוריה',
+  sudtirol: 'זודטירול', vicenza: 'ויצ׳נצה', entella: 'וירטוס אנטלה',
+  // Germany – 2. Bundesliga
+  hertha: 'הרטה ברלין', bielefeld: 'ארמיניה בילפלד', bochum: 'בוכום', braunschweig: 'איינטרכט בראונשווייג',
+  cottbus: 'אנרגי קוטבוס', darmstadt: 'דרמשטאט', dresden: 'דינמו דרזדן', furth: 'גרויטר פיורת׳', hannover: 'הנובר 96',
+  heidenheim: 'היידנהיים', kaiserslautern: 'קייזרסלאוטרן', karlsruhe: 'קרלסרוהה', kiel: 'הולשטיין קיל',
+  magdeburg: 'מגדבורג', nurnberg: 'נירנברג', osnabruck: 'אוסנבריק', 'st-pauli': 'זנקט פאולי', wolfsburg: 'וולפסבורג',
+  // Argentina – Primera Nacional
+  acassuso: 'אקסוסו', agropecuario: 'אגרופקואריו', 'all-boys': 'אול בויז', almagro: 'אלמגרו', 'almirante-brown': 'אלמירנטה בראון',
+  atlanta: 'אטלנטה', rafaela: 'אתלטיקו רפאלה', 'central-norte': 'סנטרל נורטה', chacarita: 'צ׳קריטה ג׳וניורס',
+  'chaco-for-ever': 'צ׳אקו פור אבר', bolivar: 'סיודד דה בוליבר', colegiales: 'קולחיאלס', colon: 'קולון',
+  defensores: 'דפנסורס דה בלגרנו', madryn: 'דפורטיבו מדרין', maipu: 'דפורטיבו מאיפו', moron: 'דפורטיבו מורון',
+  'estudiantes-bsas': 'אסטודיאנטס דה בואנוס איירס', midland: 'פרוקריל מידלנד', ferro: 'פרו קריל אואסטה',
+  'gimnasia-jujuy': 'חימנסיה חוחוי', 'gimnasia-salta': 'חימנסיה אי טירו', 'godoy-cruz': 'גודוי קרוס', guemes: 'גואמס',
+  'los-andes': 'לוס אנדס', mitre: 'מיטרה', 'nueva-chicago': 'נואבה שיקגו', patronato: 'פטרונטו', quilmes: 'קילמס',
+  'racing-cba': 'ראסינג דה קורדובה', 'san-martin-sj': 'סן מרטין סן חואן', 'san-martin-tuc': 'סן מרטין טוקומן',
+  'san-miguel': 'סן מיגל', 'san-telmo': 'סן טלמו', temperley: 'טמפרלי', 'tristan-suarez': 'טריסטן סוארס',
   // France
   psg: 'פריז סן ז׳רמן', 'paris-fc': 'פריז FC', marseille: 'מרסיי', monaco: 'מונאקו', nice: 'ניס', lille: 'ליל',
   lyon: 'ליון', strasbourg: 'שטרסבורג', lens: 'לאנס', rennes: 'רן', nantes: 'נאנט',
