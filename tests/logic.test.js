@@ -67,7 +67,7 @@ test('club data is complete', () => {
     assert.ok(Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180, c.id);
   }
   const counts = Object.fromEntries(LEAGUES.map((l) => [l.id, CLUBS.filter((c) => c.league === l.id).length]));
-  assert.deepEqual(counts, { en: 20, es: 20, it: 20, de: 18, fr: 18, il: 14 });
+  assert.deepEqual(counts, { en: 20, es: 20, it: 20, de: 18, ar: 30, fr: 11, il: 14 });
 });
 
 test('starts must be Google street imagery with arrows', async () => {
@@ -94,10 +94,9 @@ test('no country credit when only one league is active', () => {
   assert.equal(scoreGuess(club('beitar'), club('hapoel-jlm'), 1000, { countryCredit: false }).result, 'correct');
 });
 
-test('every active stadium has facts for the result screen', async () => {
+test('every Israeli stadium has facts for the result screen', async () => {
   const { STADIUM_INFO } = await import('../src/data/stadiums.js');
-  const { ACTIVE_LEAGUES } = await import('../src/data/clubs.js');
-  for (const c of CLUBS.filter((x) => ACTIVE_LEAGUES.includes(x.league))) {
+  for (const c of CLUBS.filter((x) => x.league === 'il')) {
     const info = STADIUM_INFO[c.stadium];
     assert.ok(info, `no info for ${c.stadium}`);
     assert.ok(info.facts.length >= 2, c.stadium);
@@ -109,10 +108,9 @@ test('every English string has a Hebrew translation, and every active club a Heb
   const { STRINGS, CLUB_HE } = _test;
   const missing = Object.keys(STRINGS.en).filter((k) => !(k in STRINGS.he));
   assert.deepEqual(missing, []);
-  const { ACTIVE_LEAGUES } = await import('../src/data/clubs.js');
-  for (const c of CLUBS.filter((x) => ACTIVE_LEAGUES.includes(x.league))) assert.ok(CLUB_HE[c.id], c.id);
+  for (const c of CLUBS) assert.ok(CLUB_HE[c.id], c.id);
   const { STADIUM_INFO } = await import('../src/data/stadiums.js');
-  for (const c of CLUBS.filter((x) => ACTIVE_LEAGUES.includes(x.league))) {
+  for (const c of CLUBS.filter((x) => x.league === 'il')) {
     const he = STADIUM_INFO[c.stadium].he;
     assert.ok(he?.name && he?.city && he?.facts?.length >= 2, c.stadium);
   }
@@ -128,4 +126,13 @@ test('leaderboard helpers', async () => {
   assert.equal(new Date(periodStart('today', now)).getHours(), 0);
   assert.equal(new Date(now) - new Date(periodStart('week', now)), 7 * 24 * 3600 * 1000);
   assert.equal(periodStart('all', now), null);
+});
+
+test('every playable country has a league, a Hebrew name and unique club ids', async () => {
+  const { PLAYABLE, LEAGUES } = await import('../src/data/clubs.js');
+  const { _test } = await import('../src/i18n.js');
+  assert.deepEqual(PLAYABLE, ['il', 'en', 'es', 'it', 'de', 'ar']);
+  for (const id of PLAYABLE) assert.ok(LEAGUES.find((l) => l.id === id) && _test.LEAGUE_HE[id], id);
+  const ids = CLUBS.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length);
 });

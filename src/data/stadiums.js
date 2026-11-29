@@ -128,16 +128,32 @@ export const STADIUM_INFO = {
     seats: 5200,
     facts: [
       'It used to be called George Meany Stadium.',
-      'Home to Maccabi Bnei Reineh and Ironi Tiberias, plus Hapoel Nof HaGalil from the second tier.',
-      'Ironi Tiberias play here because their own stadium in Tiberias doesn’t meet top-flight standards.',
+      'Ironi Tiberias play their top-flight games here, because their own stadium in Tiberias doesn’t meet the league’s standards.',
+      'Clubs from Nof HaGalil and the area use it too.',
     ],
     he: {
       name: 'אצטדיון גרין',
       city: 'נוף הגליל',
       facts: [
         'בעבר נקרא אצטדיון ג׳ורג׳ מיני.',
-        'הבית של מכבי בני ריינה ועירוני טבריה, וגם של הפועל נוף הגליל מהליגה הלאומית.',
-        'עירוני טבריה משחקת כאן כי האצטדיון שלה בטבריה לא עומד בדרישות של ליגת העל.',
+        'עירוני טבריה משחקת כאן בליגת העל, כי האצטדיון שלה בטבריה לא עומד בדרישות הליגה.',
+        'גם קבוצות מנוף הגליל והסביבה משחקות בו.',
+      ],
+    },
+  },
+  'Ramat Gan Stadium': {
+    facts: [
+      'Opened in the early 1950s and was Israel’s national stadium until 2014.',
+      'It hosted the Maccabiah Games for decades and the 1964 AFC Asian Cup.',
+      'Hapoel Ramat Gan started the 2026/27 season in Rehovot and come back here during the season.',
+    ],
+    he: {
+      name: 'אצטדיון רמת גן',
+      city: 'רמת גן',
+      facts: [
+        'נפתח בתחילת שנות ה־50 ושימש כאצטדיון הלאומי של ישראל עד 2014.',
+        'אירח במשך עשרות שנים את המכביה, וגם את גביע אסיה 1964.',
+        'הפועל רמת גן פתחה את עונת 2026/27 ברחובות וחוזרת לכאן במהלך העונה.',
       ],
     },
   },

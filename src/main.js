@@ -1,9 +1,9 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import './style.css';
-import { LEAGUES as ALL_LEAGUES, CLUBS as ALL_CLUBS, HANDPICKED, ACTIVE_LEAGUES } from './data/clubs.js';
+import { LEAGUES as ALL_LEAGUES, CLUBS as ALL_CLUBS, HANDPICKED, PLAYABLE } from './data/clubs.js';
 import { STADIUM_INFO } from './data/stadiums.js';
-import { flagSvg } from './flags.js';
+import { flagSvg, globeSvg } from './flags.js';
 import {
   ROUNDS, ARRIVED_DISTANCE, HINT_AFTER_COLD, pointsAt, scoreGuess, trend, heatSegments, pickClubs,
   nextColdStreak, relativeDirection,
@@ -16,10 +16,26 @@ import {
   leaderboardOn, submitScore, fetchTop, rankFor, savedNickname, cleanNickname, playerId,
 } from './leaderboard.js';
 
-// Only the leagues switched on in clubs.js (Israel for now).
-const LEAGUES = ALL_LEAGUES.filter((l) => ACTIVE_LEAGUES.includes(l.id));
-const CLUBS = ALL_CLUBS.filter((c) => ACTIVE_LEAGUES.includes(c.league));
-const SINGLE_LEAGUE = LEAGUES.length === 1;
+// The country picked on the home page ('all' = every playable country).
+const COUNTRY_STORE = 'rtts:country';
+const COUNTRY_OPTIONS = [...PLAYABLE, 'all'];
+let country = 'il';
+let LEAGUES = [];
+let CLUBS = [];
+let SINGLE_LEAGUE = true;
+function setCountry(id) {
+  country = COUNTRY_OPTIONS.includes(id) ? id : 'il';
+  try { localStorage.setItem(COUNTRY_STORE, country); } catch { /* private mode */ }
+  const ids = country === 'all' ? PLAYABLE : [country];
+  LEAGUES = ids.map((x) => ALL_LEAGUES.find((l) => l.id === x));
+  CLUBS = ALL_CLUBS.filter((c) => ids.includes(c.league));
+  SINGLE_LEAGUE = LEAGUES.length === 1;
+  const flag = $('#country-flag');
+  if (flag) flag.innerHTML = country === 'all' ? globeSvg(26) : flagSvg(LEAGUES[0].flag, 30);
+}
+function savedCountry() {
+  try { return localStorage.getItem(COUNTRY_STORE) || 'il'; } catch { return 'il'; }
+}
 
 const $ = (sel) => document.querySelector(sel);
 const SEG_COLORS = ['#3A86FF', '#4DA3FF', '#73B7F0', '#A7CCEB', '#E0E0E0', '#FFD8A8', '#FFC078', '#FFA94D', '#FF922B', '#F76707'];
@@ -51,14 +67,17 @@ function closeModals() { document.querySelectorAll('.modal').forEach((m) => show
 // ---------- language ----------
 function applyLang(lang) {
   setLang(lang);
-  renderHomeLeagues();
+  renderCountrySelect();
 }
 
-// ---------- home ----------
-function renderHomeLeagues() {
-  $('#home-leagues-title').textContent = SINGLE_LEAGUE
-    ? t('tonightOne', { country: countryName(LEAGUES[0]), league: leagueName(LEAGUES[0]) })
-    : t('tonightMany', { countries: LEAGUES.map(countryName).join(', ') });
+// ---------- home: country dropdown ----------
+function renderCountrySelect() {
+  const sel = $('#country-select');
+  sel.innerHTML = COUNTRY_OPTIONS.map((id) => {
+    const label = id === 'all' ? t('allCountries') : countryName(ALL_LEAGUES.find((l) => l.id === id));
+    return `<option value="${id}">${label}</option>`;
+  }).join('');
+  sel.value = country;
 }
 
 // "Finish the pint & go": drain the glass, then kick off.
@@ -468,7 +487,7 @@ async function saveScore(e) {
   status.className = 'save-status';
   try {
     await submitScore({
-      nickname, points: game.total, correct: game.correct, rounds: game.history.length, league: ACTIVE_LEAGUES.join(','),
+      nickname, points: game.total, correct: game.correct, rounds: game.history.length, league: country,
     });
     game.saved = true;
     $('#nick-input').disabled = true;
@@ -531,6 +550,7 @@ async function newGame() {
   }
   // The whole club list, shuffled: rounds take clubs from the front and skip
   // any club with no walkable Street View 1 km out.
+  renderMiniFlags();
   Object.assign(game, { clubs: pickClubs(CLUBS, CLUBS.length), round: 0, total: 0, correct: 0, history: [] });
   lastScore = { correct: 0, total: 0 };
   await startRound();
@@ -552,6 +572,7 @@ document.addEventListener('click', (e) => {
 });
 
 $('#lang-btn').addEventListener('click', () => applyLang(getLang() === 'he' ? 'en' : 'he'));
+$('#country-select').addEventListener('change', (e) => setCountry(e.target.value));
 $('#back-leagues').addEventListener('click', renderLeagues);
 $('#guess-btn').addEventListener('click', () => {
   if (game.over) return;
@@ -596,6 +617,6 @@ window.addEventListener('rtts:auth-failure', () => {
 $('#save-form').addEventListener('submit', saveScore);
 if (!leaderboardOn()) document.querySelectorAll('.lb-only').forEach((el) => el.classList.add('hidden'));
 
+setCountry(savedCountry());
 applyLang(initialLang());
-renderMiniFlags();
 renderSegments(1);

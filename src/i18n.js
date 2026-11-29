@@ -13,7 +13,9 @@ const STRINGS = {
     langSwitchAria: 'החלפה לעברית',
     pubEyebrow: 'Matchday · the pub before kick-off',
     pubTitle: 'Ready to go to the match?',
-    pubLead: 'Last sip. The ground is about <b>1 km</b> away, somewhere in Israel. Walk there with the fans, read the streets – graffiti, scarves, fan shops – and name the club before you see the stadium.',
+    pubLead: 'Last sip. The ground is about <b>1 km</b> away. Walk there with the fans, read the streets – graffiti, scarves, fan shops – and name the club before you see the stadium.',
+    countryLabel: 'Where are you drinking tonight?',
+    allCountries: 'All countries',
     kickoff: 'Finish the pint & go',
     tonightOne: 'Tonight: clubs from {country} · {league}',
     tonightMany: 'Tonight: clubs from {countries}',
@@ -101,7 +103,8 @@ const STRINGS = {
     rule4: 'Guess any time: press <b>Ready to guess?</b>, pick the club and lock it in.',
     rule5: 'Right club: up to <b>1,000</b> points. The closer you are, the fewer points (at least 100).',
     rule6: 'Reach the stadium without guessing and the round is over with 0 points.',
-    rule7: 'Clubs that share a ground (Bloomfield, Teddy, Sammy Ofer…) both count as right.',
+    rule7: 'Clubs that share a ground (Bloomfield, San Siro, Olimpico…) both count as right.',
+    rule9: 'Playing <b>All countries</b>? Right country but wrong club still gets <b>150</b>.',
     rule8: 'Going the wrong way? After 3 colder steps in a row you get a hint arrow pointing to the stadium.',
     gotIt: 'Got it',
     keyTitle: 'Google Maps key needed',
@@ -138,6 +141,8 @@ const STRINGS = {
     langSwitchAria: 'Switch to English',
     pubEyebrow: 'יום משחק · בפאב לפני השריקה',
     pubTitle: 'מוכן ללכת למשחק?',
+    countryLabel: 'איפה שותים הערב?',
+    allCountries: 'כל המדינות',
     pubLead: 'צ׳ייסר אחרון, והמשחק תכף מתחיל. צא לרחוב – האצטדיון במרחק כ־<b>1 ק״מ</b> – ותגלה לאיזה מגרש אתה הולך היום. תקרא את השכונה: גרפיטי, צעיפים, חנויות אוהדים. חושב שפיצחת? תבחר את הקבוצה שזה הבית שלה. ככל שתנחש מוקדם יותר, תקבל יותר נקודות.',
     kickoff: 'יוצאים למשחק!',
     tonightOne: 'הערב: קבוצות מ{league}',
@@ -226,7 +231,8 @@ const STRINGS = {
     rule4: 'אפשר לנחש בכל רגע: לוחצים על <b>מוכן לנחש?</b>, בוחרים קבוצה ונועלים.',
     rule5: 'קבוצה נכונה: עד <b>1,000</b> נקודות. ככל שמתקרבים, הניחוש שווה פחות (לפחות 100).',
     rule6: 'מי שמגיע לאצטדיון בלי לנחש מסיים את הסיבוב עם 0 נקודות.',
-    rule7: 'קבוצות שחולקות אצטדיון (בלומפילד, טדי, סמי עופר…) – שתיהן נחשבות תשובה נכונה.',
+    rule7: 'קבוצות שחולקות אצטדיון (בלומפילד, סן סירו, האולימפיקו…) – שתיהן נחשבות תשובה נכונה.',
+    rule9: 'משחקים ב<b>כל המדינות</b>? מדינה נכונה וקבוצה לא נכונה עדיין שווה <b>150</b>.',
     rule8: 'הולכים לכיוון הלא נכון? אחרי 3 צעדים "קר יותר" ברצף מופיע חץ רמז לכיוון האצטדיון.',
     gotIt: 'הבנתי',
     keyTitle: 'צריך מפתח Google Maps',
@@ -260,13 +266,50 @@ const STRINGS = {
 const LEAGUE_HE = {
   en: ['אנגליה', 'פרמייר ליג'], es: ['ספרד', 'לה ליגה'], it: ['איטליה', 'סרייה A'],
   de: ['גרמניה', 'בונדסליגה'], fr: ['צרפת', 'ליג 1'], il: ['ישראל', 'ליגת העל'],
+  ar: ['ארגנטינה', 'הליגה המקצוענית'],
 };
 const CLUB_HE = {
+  // Israel
   'maccabi-ta': 'מכבי תל אביב', 'hapoel-ta': 'הפועל תל אביב', 'hapoel-bs': 'הפועל באר שבע',
   beitar: 'בית״ר ירושלים', 'hapoel-jlm': 'הפועל ירושלים', 'maccabi-haifa': 'מכבי חיפה',
   'hapoel-haifa': 'הפועל חיפה', netanya: 'מכבי נתניה', sakhnin: 'בני סכנין',
-  'kiryat-shmona': 'עירוני קריית שמונה', reineh: 'מכבי בני ריינה', tiberias: 'עירוני טבריה',
-  ashdod: 'מ.ס. אשדוד', 'hapoel-pt': 'הפועל פתח תקווה',
+  'kiryat-shmona': 'עירוני קריית שמונה', tiberias: 'עירוני טבריה',
+  'hapoel-pt': 'הפועל פתח תקווה', 'maccabi-pt': 'מכבי פתח תקווה', 'hapoel-rg': 'הפועל רמת גן',
+  reineh: 'מכבי בני ריינה', ashdod: 'מ.ס. אשדוד',
+  // England
+  arsenal: 'ארסנל', 'aston-villa': 'אסטון וילה', bournemouth: 'בורנמות׳', brentford: 'ברנטפורד',
+  brighton: 'ברייטון', chelsea: 'צ׳לסי', coventry: 'קובנטרי סיטי', 'crystal-palace': 'קריסטל פאלאס',
+  everton: 'אברטון', fulham: 'פולהאם', hull: 'האל סיטי', ipswich: 'איפסוויץ׳ טאון', leeds: 'לידס יונייטד',
+  liverpool: 'ליברפול', 'man-city': 'מנצ׳סטר סיטי', 'man-united': 'מנצ׳סטר יונייטד', newcastle: 'ניוקאסל',
+  forest: 'נוטינגהאם פורסט', sunderland: 'סנדרלנד', tottenham: 'טוטנהאם',
+  // Spain
+  alaves: 'אלאבס', athletic: 'אתלטיק בילבאו', atletico: 'אתלטיקו מדריד', barcelona: 'ברצלונה',
+  celta: 'סלטה ויגו', deportivo: 'דפורטיבו לה קורוניה', elche: 'אלצ׳ה', espanyol: 'אספניול', getafe: 'חטאפה',
+  levante: 'לבאנטה', malaga: 'מלאגה', osasuna: 'אוסאסונה', racing: 'ראסינג סנטנדר', rayo: 'ראיו ויאקאנו',
+  betis: 'בטיס', 'real-madrid': 'ריאל מדריד', 'real-sociedad': 'ריאל סוסיאדד', sevilla: 'סביליה',
+  valencia: 'ולנסיה', villarreal: 'ויאריאל',
+  // Italy
+  atalanta: 'אטאלנטה', bologna: 'בולוניה', cagliari: 'קליארי', como: 'קומו', fiorentina: 'פיורנטינה',
+  frosinone: 'פרוזינונה', genoa: 'ג׳נואה', inter: 'אינטר', juventus: 'יובנטוס', lazio: 'לאציו', lecce: 'לצ׳ה',
+  milan: 'מילאן', monza: 'מונצה', napoli: 'נאפולי', parma: 'פארמה', roma: 'רומא', sassuolo: 'סאסואולו',
+  torino: 'טורינו', udinese: 'אודינזה', venezia: 'ונציה',
+  // Germany
+  bayern: 'באיירן מינכן', leverkusen: 'באייר לברקוזן', frankfurt: 'איינטרכט פרנקפורט', dortmund: 'בורוסיה דורטמונד',
+  elversberg: 'אלברסברג', freiburg: 'פרייבורג', mainz: 'מיינץ', leipzig: 'לייפציג', werder: 'ורדר ברמן',
+  stuttgart: 'שטוטגרט', gladbach: 'מנשנגלדבאך', augsburg: 'אאוגסבורג', union: 'אוניון ברלין',
+  hoffenheim: 'הופנהיים', koln: 'קלן', hamburg: 'המבורג', paderborn: 'פאדרבורן', schalke: 'שאלקה 04',
+  // Argentina
+  aldosivi: 'אלדוסיבי', argentinos: 'ארחנטינוס ג׳וניורס', 'atl-tucuman': 'אתלטיקו טוקומן', banfield: 'באנפילד',
+  barracas: 'בארקאס סנטרל', belgrano: 'בלגרנו', boca: 'בוקה ג׳וניורס', 'central-cordoba': 'סנטרל קורדובה',
+  defensa: 'דפנסה אי חוסטיסיה', riestra: 'דפורטיבו ריאסטרה', estudiantes: 'אסטודיאנטס דה לה פלטה',
+  'estudiantes-rc': 'אסטודיאנטס דה ריו קוארטו', gimnasia: 'חימנסיה לה פלטה', 'gimnasia-mza': 'חימנסיה מנדוסה',
+  huracan: 'אורקן', independiente: 'אינדפנדיינטה', 'ind-rivadavia': 'אינדפנדיינטה ריבדאביה', instituto: 'אינסטיטוטו',
+  lanus: 'לאנוס', newells: 'ניואלס אולד בויז', platense: 'פלטנסה', 'racing-club': 'ראסינג קלוב',
+  river: 'ריבר פלייט', 'rosario-central': 'רוסאריו סנטרל', 'san-lorenzo': 'סן לורנסו', sarmiento: 'סרמיינטו',
+  talleres: 'טאז׳רס', tigre: 'טיגרה', 'union-sf': 'אוניון סנטה פה', velez: 'ולס סרספילד',
+  // France
+  psg: 'פריז סן ז׳רמן', 'paris-fc': 'פריז FC', marseille: 'מרסיי', monaco: 'מונאקו', nice: 'ניס', lille: 'ליל',
+  lyon: 'ליון', strasbourg: 'שטרסבורג', lens: 'לאנס', rennes: 'רן', nantes: 'נאנט',
 };
 
 let lang = 'en';
@@ -306,4 +349,4 @@ export function setLang(next) {
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
 }
 
-export const _test = { STRINGS, CLUB_HE };
+export const _test = { STRINGS, CLUB_HE, LEAGUE_HE };
