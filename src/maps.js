@@ -69,11 +69,15 @@ export async function findStart(google, stadium, { tries = 14, rand = Math.rando
       const { data } = await sv.getPanorama({
         location: target,
         radius: 180,
+        // Only Google's own street imagery (the Street View car), never
+        // user photos, indoor panoramas or business interiors.
+        sources: [google.maps.StreetViewSource.GOOGLE],
         source: google.maps.StreetViewSource.OUTDOOR,
         preference: google.maps.StreetViewPreference.NEAREST,
       });
       const position = data?.location?.latLng;
       if (!position) continue;
+      if (!isWalkableStreet(data)) continue;
       const d = computeDistanceBetween(position, stadium);
       if (Math.abs(d - START_DISTANCE) > START_TOLERANCE) continue;
       // Face roughly away from or across the ground, never straight at it.
@@ -85,6 +89,17 @@ export async function findStart(google, stadium, { tries = 14, rand = Math.rando
     }
   }
   return null;
+}
+
+/**
+ * A start must be a street you can walk along: Google's own imagery with at
+ * least one arrow (link) to the next panorama. User photo spheres and indoor
+ * panoramas have no links and a non-Google copyright.
+ */
+export function isWalkableStreet(data) {
+  const links = data?.links || [];
+  const copyright = data?.copyright || '';
+  return links.length >= 1 && /google/i.test(copyright);
 }
 
 /** Turn a hand-picked Street View link into a start, if it parses. */

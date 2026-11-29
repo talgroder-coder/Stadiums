@@ -69,3 +69,11 @@ test('club data is complete', () => {
   const counts = Object.fromEntries(LEAGUES.map((l) => [l.id, CLUBS.filter((c) => c.league === l.id).length]));
   assert.deepEqual(counts, { en: 20, es: 20, it: 20, de: 18, fr: 18, il: 14 });
 });
+
+test('starts must be Google street imagery with arrows', async () => {
+  const { isWalkableStreet } = await import('../src/maps.js');
+  assert.equal(isWalkableStreet({ links: [{}], copyright: '© 2025 Google' }), true);
+  assert.equal(isWalkableStreet({ links: [], copyright: '© 2025 Google' }), false);
+  assert.equal(isWalkableStreet({ links: [{}], copyright: '© Some Photographer' }), false);
+  assert.equal(isWalkableStreet(null), false);
+});

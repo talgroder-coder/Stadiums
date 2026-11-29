@@ -86,8 +86,19 @@ function pickTeam(id) {
 function updateGuessButton() {
   const btn = $('#guess-btn');
   const ready = !!game.pickedClub && !game.over;
-  btn.disabled = !ready;
+  btn.disabled = game.over;
+  btn.classList.toggle('ready', ready);
   btn.textContent = ready ? `Guess: ${game.pickedClub.name}` : 'Guess';
+}
+
+// Small "Guess the club" pill by default; the full panel opens on click
+// (or the Guess button) and closes again if you move away before picking a league.
+function setPanelOpen(open) {
+  $('#guess-panel').classList.toggle('collapsed', !open);
+  $('#guess-mini').setAttribute('aria-expanded', String(open));
+}
+function renderMiniFlags() {
+  $('#mini-flags').innerHTML = LEAGUES.map((l) => flagSvg(l.flag, 24)).join('');
 }
 
 // ---------- HUD ----------
@@ -187,6 +198,7 @@ async function startRound() {
     over: false,
   });
   renderLeagues();
+  setPanelOpen(false);
   setTrend('same');
   updateHud();
 
@@ -291,7 +303,17 @@ document.addEventListener('click', (e) => {
 });
 
 $('#back-leagues').addEventListener('click', renderLeagues);
-$('#guess-btn').addEventListener('click', () => { if (game.pickedClub) endRound(game.pickedClub, 'guess'); });
+$('#guess-btn').addEventListener('click', () => {
+  if (game.over) return;
+  if (game.pickedClub) endRound(game.pickedClub, 'guess');
+  else setPanelOpen(true);
+});
+$('#guess-mini').addEventListener('click', () => setPanelOpen(true));
+$('#guess-close').addEventListener('click', () => { renderLeagues(); setPanelOpen(false); });
+const canHover = window.matchMedia('(hover: hover)').matches;
+if (canHover) {
+  $('#guess-panel').addEventListener('mouseleave', () => { if (!game.pickedLeague) setPanelOpen(false); });
+}
 $('#to-start').addEventListener('click', () => {
   if (!panorama || game.over) return;
   panorama.setPano(game.start.pano);
@@ -319,4 +341,5 @@ window.addEventListener('rtts:auth-failure', () => {
 });
 
 renderHomeLeagues();
+renderMiniFlags();
 renderSegments(1);
