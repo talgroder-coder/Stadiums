@@ -2,12 +2,13 @@
 
 A football geo-guessing game. Every round starts about **2 km from a stadium**, on foot, in Google Street View. Walk toward the ground, read the graffiti, fan shops and scarves, and name the club before you get there. The earlier you guess, the more points.
 
-**Classic mode only** for now: 5 rounds, clubs from the top flights of England, Spain, Italy, Germany, France and Israel (2025/26).
+**Classic mode only** for now: 5 rounds. Right now only **Israeli stadiums** (Ligat HaAl 2025/26) are switched on. To add the other leagues, edit `ACTIVE_LEAGUES` in `src/data/clubs.js` (England, Spain, Italy, Germany and France are already in the file).
 
 ## Rules
 
 - Right club: `1,000 × (distance left ÷ 2 km)`, at least 100, at most 1,000.
-- Right country, wrong club: 150.
+- Right country, wrong club: 150 (only when more than one country is switched on).
+- After 3 colder steps in a row, a hint arrow shows which way the stadium is, relative to where you're looking. It disappears once you're getting warmer again.
 - Wrong country: 0. Reaching the stadium (within 200 m) without guessing: 0.
 - Clubs that share a ground (San Siro, Olimpico, Bloomfield, Teddy, Sammy Ofer, Green Stadium) and PSG / Paris FC next door both count as right.
 

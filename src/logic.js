@@ -15,11 +15,12 @@ export function pointsAt(distance) {
 }
 
 /** Score a guess. Clubs in the same `group` (shared ground) all count as correct. */
-export function scoreGuess(answer, guess, distance) {
+export function scoreGuess(answer, guess, distance, { countryCredit = true } = {}) {
   if (!guess) return { result: 'none', points: 0 };
   const sameClub = guess.id === answer.id || (answer.group && guess.group === answer.group);
   if (sameClub) return { result: 'correct', points: pointsAt(distance) };
-  if (guess.league === answer.league) return { result: 'country', points: COUNTRY_POINTS };
+  // Right country only earns points when there is more than one country to choose from.
+  if (countryCredit && guess.league === answer.league) return { result: 'country', points: COUNTRY_POINTS };
   return { result: 'wrong', points: 0 };
 }
 
@@ -91,4 +92,24 @@ export function haversine(a, b) {
 
 export function formatKm(m) {
   return (m / 1000).toFixed(m < 10000 ? 1 : 0) + ' km';
+}
+
+export const HINT_AFTER_COLD = 3; // colder steps in a row before the direction hint
+
+/** Count colder steps in a row: warmer resets, 'same' keeps the count. */
+export function nextColdStreak(streak, t) {
+  if (t === 'colder') return streak + 1;
+  if (t === 'warmer') return 0;
+  return streak;
+}
+
+/** Where is the stadium relative to where you're looking? */
+export function relativeDirection(headingToStadium, viewHeading) {
+  const rel = (((headingToStadium - viewHeading) % 360) + 360) % 360;
+  let words;
+  if (rel < 45 || rel >= 315) words = 'straight ahead';
+  else if (rel < 135) words = 'to your right';
+  else if (rel < 225) words = 'behind you';
+  else words = 'to your left';
+  return { rel, words };
 }

@@ -76,3 +76,20 @@ test('starts must be Google street imagery with arrows', async () => {
   assert.equal(isWalkableStreet({ links: [], copyright: '© 2025 Google' }), false);
   assert.equal(isWalkableStreet(null), false);
 });
+
+test('direction hint helpers', async () => {
+  const { nextColdStreak, relativeDirection } = await import('../src/logic.js');
+  let s = 0;
+  for (const t of ['colder', 'same', 'colder', 'colder']) s = nextColdStreak(s, t);
+  assert.equal(s, 3);
+  assert.equal(nextColdStreak(3, 'warmer'), 0);
+  assert.equal(relativeDirection(10, 350).words, 'straight ahead');
+  assert.equal(relativeDirection(90, 0).words, 'to your right');
+  assert.equal(relativeDirection(180, 0).words, 'behind you');
+  assert.equal(relativeDirection(0, 90).words, 'to your left');
+});
+
+test('no country credit when only one league is active', () => {
+  assert.deepEqual(scoreGuess(club('beitar'), club('netanya'), 1000, { countryCredit: false }), { result: 'wrong', points: 0 });
+  assert.equal(scoreGuess(club('beitar'), club('hapoel-jlm'), 1000, { countryCredit: false }).result, 'correct');
+});

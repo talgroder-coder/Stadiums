@@ -38,7 +38,7 @@
       </aside>
     </section>
     <section class="leagues-row" aria-label="Leagues in the game">
-      <p class="eyebrow">Clubs from 6 leagues</p>
+      <p class="eyebrow" id="home-leagues-title">Clubs from 6 leagues</p>
       <div id="home-leagues" class="league-cards"></div>
     </section>
   </main>
@@ -56,6 +56,10 @@
       </div>
       <div id="segments" class="segments" aria-hidden="true"></div>
       <div class="meter-ends"><span>Cold</span><span>Hot</span></div>
+      <div id="hint" class="hint hidden" role="status">
+        <svg id="hint-arrow" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#FBFBF8"/><path d="M17 6 L25 20 L19 18 L19 28 L15 28 L15 18 L9 20 Z" fill="#C8161F"/></svg>
+        <span><b>Hint:</b> the stadium is <span id="hint-text">ahead</span></span>
+      </div>
     </div>
 
     <div class="tab tab-chips">
@@ -139,9 +143,10 @@
         <li>Walk with the arrows on the street, or click where you want to go.</li>
         <li>The meter at the top says <b>warmer</b> or <b>colder</b> after every step.</li>
         <li>Guess any time: pick the country, then the club, then press <b>Guess</b>.</li>
-        <li>Right club: up to <b>1,000</b> points. The closer you are, the fewer points (at least 100). Right country, wrong club: 150.</li>
+        <li>Right club: up to <b>1,000</b> points. The closer you are, the fewer points (at least 100).</li>
         <li>Reach the stadium without guessing and the round is over with 0 points.</li>
-        <li>Clubs that share a ground (San Siro, Bloomfield…) both count as right.</li>
+        <li>Clubs that share a ground (Bloomfield, Teddy, Sammy Ofer…) both count as right.</li>
+        <li>Going the wrong way? After 3 colder steps in a row you get a hint arrow pointing to the stadium.</li>
       </ol>
       <button type="button" class="btn btn-red" data-close>Got it</button>
     </div>

@@ -7,6 +7,10 @@
 // `group` = clubs that share a ground (or play next door): any of them counts
 // as a correct answer, and the game never picks two of them in one game.
 
+// Leagues the game uses right now. Start with Israel only; add 'en', 'es',
+// 'it', 'de', 'fr' back to play the other leagues.
+export const ACTIVE_LEAGUES = ['il'];
+
 export const LEAGUES = [
   { id: 'en', country: 'England', name: 'Premier League', flag: 'en' },
   { id: 'es', country: 'Spain', name: 'La Liga', flag: 'es' },
@@ -125,7 +129,8 @@ export const CLUBS = [
   c('fr', 'lorient', 'Lorient', 'Stade du Moustoir', 'Lorient', 47.7489, -3.3693),
   c('fr', 'metz', 'Metz', 'Stade Saint-Symphorien', 'Metz', 49.1098, 6.1594),
 
-  // Israel
+  // Israel (stadium coordinates checked against Wikipedia, Nov 2026;
+  // Reineh and Tiberias both play at Green Stadium, Nof HaGalil, in 2025/26)
   c('il', 'maccabi-ta', 'Maccabi Tel Aviv', 'Bloomfield Stadium', 'Tel Aviv-Yafo', 32.0527, 34.7614, { group: 'bloomfield' }),
   c('il', 'hapoel-ta', 'Hapoel Tel Aviv', 'Bloomfield Stadium', 'Tel Aviv-Yafo', 32.0527, 34.7614, { group: 'bloomfield' }),
   c('il', 'hapoel-bs', "Hapoel Be'er Sheva", 'Turner Stadium', "Be'er Sheva", 31.2722, 34.7779),
@@ -133,13 +138,13 @@ export const CLUBS = [
   c('il', 'hapoel-jlm', 'Hapoel Jerusalem', 'Teddy Stadium', 'Jerusalem', 31.7514, 35.1907, { group: 'teddy' }),
   c('il', 'maccabi-haifa', 'Maccabi Haifa', 'Sammy Ofer Stadium', 'Haifa', 32.7831, 35.0003, { group: 'sammy-ofer' }),
   c('il', 'hapoel-haifa', 'Hapoel Haifa', 'Sammy Ofer Stadium', 'Haifa', 32.7831, 35.0003, { group: 'sammy-ofer' }),
-  c('il', 'netanya', 'Maccabi Netanya', 'Netanya Stadium', 'Netanya', 32.2903, 34.8650, { check: true }),
-  c('il', 'sakhnin', 'Bnei Sakhnin', 'Doha Stadium', 'Sakhnin', 32.8650, 35.2955, { check: true }),
-  c('il', 'kiryat-shmona', 'Ironi Kiryat Shmona', 'Kiryat Shmona Municipal Stadium', 'Kiryat Shmona', 33.2105, 35.5715, { check: true }),
-  c('il', 'reineh', 'Maccabi Bnei Reineh', 'Green Stadium', 'Nof HaGalil', 32.7135, 35.3270, { check: true, group: 'green-stadium' }),
-  c('il', 'tiberias', 'Ironi Tiberias', 'Green Stadium', 'Nof HaGalil', 32.7135, 35.3270, { check: true, group: 'green-stadium' }),
-  c('il', 'ashdod', 'MS Ashdod', 'Yud-Alef Stadium', 'Ashdod', 31.8076, 34.6577, { check: true }),
-  c('il', 'hapoel-pt', 'Hapoel Petah Tikva', 'HaMoshava Stadium', 'Petah Tikva', 32.1069, 34.8664, { check: true }),
+  c('il', 'netanya', 'Maccabi Netanya', 'Netanya Stadium', 'Netanya', 32.2943, 34.8646),
+  c('il', 'sakhnin', 'Bnei Sakhnin', 'Doha Stadium', 'Sakhnin', 32.8667, 35.3109),
+  c('il', 'kiryat-shmona', 'Ironi Kiryat Shmona', 'Kiryat Shmona Municipal Stadium', 'Kiryat Shmona', 33.2081, 35.5757),
+  c('il', 'reineh', 'Maccabi Bnei Reineh', 'Green Stadium', 'Nof HaGalil', 32.6898, 35.3113, { group: 'green-stadium' }),
+  c('il', 'tiberias', 'Ironi Tiberias', 'Green Stadium', 'Nof HaGalil', 32.6898, 35.3113, { group: 'green-stadium' }),
+  c('il', 'ashdod', 'MS Ashdod', 'Yud-Alef Stadium', 'Ashdod', 31.8103, 34.6484),
+  c('il', 'hapoel-pt', 'Hapoel Petah Tikva', 'HaMoshava Stadium', 'Petah Tikva', 32.1042, 34.8651),
 ];
 
 // Hand-picked start points. A Street View link is enough: the game reads the

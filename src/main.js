@@ -1,11 +1,17 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import './style.css';
-import { LEAGUES, CLUBS, HANDPICKED } from './data/clubs.js';
+import { LEAGUES as ALL_LEAGUES, CLUBS as ALL_CLUBS, HANDPICKED, ACTIVE_LEAGUES } from './data/clubs.js';
 import { flagSvg } from './flags.js';
 import {
-  ROUNDS, ARRIVED_DISTANCE, pointsAt, scoreGuess, trend, heatSegments, pickClubs, formatKm,
+  ROUNDS, ARRIVED_DISTANCE, HINT_AFTER_COLD, pointsAt, scoreGuess, trend, heatSegments, pickClubs, formatKm,
+  nextColdStreak, relativeDirection,
 } from './logic.js';
+
+// Only the leagues switched on in clubs.js (Israel for now).
+const LEAGUES = ALL_LEAGUES.filter((l) => ACTIVE_LEAGUES.includes(l.id));
+const CLUBS = ALL_CLUBS.filter((c) => ACTIVE_LEAGUES.includes(c.league));
+const SINGLE_LEAGUE = LEAGUES.length === 1;
 import { loadGoogleMaps, stadiumLocation, findStart, handpickedStart } from './maps.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -19,7 +25,7 @@ let panorama = null;
 const game = {
   clubs: [], round: 0, total: 0, history: [],
   // per round
-  club: null, stadium: null, start: null, path: [], walked: 0,
+  club: null, stadium: null, start: null, path: [], walked: 0, coldStreak: 0, hint: false,
   prevDistance: null, distance: 0, over: true,
   pickedLeague: null, pickedClub: null,
 };
@@ -38,6 +44,9 @@ function closeModals() { document.querySelectorAll('.modal').forEach((m) => show
 
 // ---------- home ----------
 function renderHomeLeagues() {
+  $('#home-leagues-title').textContent = SINGLE_LEAGUE
+    ? `Clubs from ${LEAGUES[0].country} · ${LEAGUES[0].name}`
+    : `Clubs from ${LEAGUES.length} leagues`;
   $('#home-leagues').innerHTML = LEAGUES.map((l) => `
     <div class="league-card">${flagSvg(l.flag, 66)}<b>${l.country}</b><span>${l.name}</span></div>`).join('');
 }
@@ -50,6 +59,7 @@ function renderSegments(lit) {
 
 // ---------- guess panel ----------
 function renderLeagues() {
+  if (SINGLE_LEAGUE) return renderTeams(LEAGUES[0].id);
   game.pickedLeague = null;
   game.pickedClub = null;
   $('#guess-heading').textContent = 'Which league is it?';
@@ -64,12 +74,13 @@ function renderLeagues() {
 
 function renderTeams(leagueId) {
   const league = LEAGUES.find((l) => l.id === leagueId);
-  game.pickedLeague = leagueId;
+  game.pickedLeague = SINGLE_LEAGUE ? null : leagueId; // single league: panel may close again
   game.pickedClub = null;
   $('#guess-heading').textContent = 'Pick a club';
   show($('#league-grid'), false);
   show($('#team-view'), true);
   $('#team-league').innerHTML = `${flagSvg(league.flag, 36)} ${league.country} · ${league.name}`;
+  show($('#back-leagues'), !SINGLE_LEAGUE);
   const clubs = CLUBS.filter((c) => c.league === leagueId).sort((a, b) => a.name.localeCompare(b.name));
   $('#team-grid').innerHTML = clubs.map((c) =>
     `<button type="button" class="team-btn" data-club="${c.id}">${c.name}</button>`).join('');
@@ -117,6 +128,19 @@ function setTrend(t) {
   el.textContent = t === 'warmer' ? 'WARMER' : t === 'colder' ? 'COLDER' : '';
 }
 
+// ---------- direction hint ----------
+function updateHint() {
+  const el = $('#hint');
+  if (!game.hint || game.over || !panorama) return show(el, false);
+  const pos = panorama.getPosition();
+  if (!pos) return;
+  const to = google.maps.geometry.spherical.computeHeading(pos, game.stadium);
+  const { rel, words } = relativeDirection(to, panorama.getPov().heading);
+  $('#hint-arrow').style.transform = `rotate(${rel}deg)`;
+  $('#hint-text').textContent = words;
+  show(el, true);
+}
+
 // ---------- Street View ----------
 function ensurePanorama() {
   if (panorama) return panorama;
@@ -135,6 +159,7 @@ function ensurePanorama() {
     visible: true,
   });
   panorama.addListener('position_changed', onMove);
+  panorama.addListener('pov_changed', updateHint);
   return panorama;
 }
 
@@ -151,7 +176,12 @@ function onMove() {
   }
   game.path.push(pos);
   const d = computeDistanceBetween(pos, game.stadium);
-  setTrend(trend(game.prevDistance, d));
+  const t = trend(game.prevDistance, d);
+  setTrend(t);
+  game.coldStreak = nextColdStreak(game.coldStreak, t);
+  if (game.coldStreak >= HINT_AFTER_COLD) game.hint = true;
+  if (t === 'warmer') game.hint = false; // back on track: hint goes away
+  updateHint();
   game.prevDistance = d;
   game.distance = d;
   updateHud();
@@ -205,7 +235,7 @@ async function startRound() {
 
   Object.assign(game, {
     club: prepared.club, stadium: prepared.stadium, start: prepared.start,
-    path: [], walked: 0, prevDistance: null,
+    path: [], walked: 0, prevDistance: null, coldStreak: 0, hint: false,
     distance: google.maps.geometry.spherical.computeDistanceBetween(prepared.start.position, prepared.stadium),
     over: false,
   });
@@ -225,9 +255,10 @@ function endRound(guess, reason) {
   if (game.over) return;
   game.over = true;
   updateGuessButton();
+  updateHint();
   const { result, points } = reason === 'arrived'
     ? { result: 'arrived', points: 0 }
-    : scoreGuess(game.club, guess, game.distance);
+    : scoreGuess(game.club, guess, game.distance, { countryCredit: !SINGLE_LEAGUE });
   game.total += points;
   game.history.push({ club: game.club, guess, result, points, distance: game.distance, walked: game.walked });
 
@@ -325,7 +356,7 @@ $('#guess-mini').addEventListener('click', () => setPanelOpen(true));
 $('#guess-close').addEventListener('click', () => { renderLeagues(); setPanelOpen(false); });
 const canHover = window.matchMedia('(hover: hover)').matches;
 if (canHover) {
-  $('#guess-panel').addEventListener('mouseleave', () => { if (!game.pickedLeague) setPanelOpen(false); });
+  $('#guess-panel').addEventListener('mouseleave', () => { if (!game.pickedLeague && !game.pickedClub) setPanelOpen(false); });
 }
 $('#to-start').addEventListener('click', () => {
   if (!panorama || game.over) return;
