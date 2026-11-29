@@ -136,3 +136,15 @@ test('every playable country has a league, a Hebrew name and unique club ids', a
   const ids = CLUBS.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
 });
+
+test('every club sharing a stadium counts as a correct answer', () => {
+  const byStadium = {};
+  for (const c of CLUBS) (byStadium[`${c.league}|${c.stadium}`] ||= []).push(c);
+  for (const clubs of Object.values(byStadium)) {
+    for (const answer of clubs) for (const guess of clubs) {
+      assert.equal(scoreGuess(answer, guess, 900).result, 'correct', `${answer.id} / ${guess.id}`);
+    }
+  }
+  assert.equal(scoreGuess(club('inter'), club('milan'), 900).result, 'correct');
+  assert.equal(scoreGuess(club('hapoel-ta'), club('maccabi-ta'), 900).result, 'correct');
+});

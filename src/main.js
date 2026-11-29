@@ -16,30 +16,107 @@ import {
   leaderboardOn, submitScore, fetchTop, rankFor, savedNickname, cleanNickname, playerId,
 } from './leaderboard.js';
 
-// The country picked on the home page ('all' = every playable country).
-const COUNTRY_STORE = 'rtts:country';
-const COUNTRY_OPTIONS = [...PLAYABLE, 'all'];
-let country = 'il';
-let LEAGUES = [];
-let CLUBS = [];
-let SINGLE_LEAGUE = true;
-function setCountry(id) {
-  country = COUNTRY_OPTIONS.includes(id) ? id : 'il';
-  try { localStorage.setItem(COUNTRY_STORE, country); } catch { /* private mode */ }
-  const ids = country === 'all' ? PLAYABLE : [country];
-  LEAGUES = ids.map((x) => ALL_LEAGUES.find((l) => l.id === x));
-  CLUBS = ALL_CLUBS.filter((c) => ids.includes(c.league));
-  SINGLE_LEAGUE = LEAGUES.length === 1;
-  const flag = $('#country-flag');
-  if (flag) flag.innerHTML = country === 'all' ? globeSvg(26) : flagSvg(LEAGUES[0].flag, 30);
-}
-function savedCountry() {
-  try { return localStorage.getItem(COUNTRY_STORE) || 'il'; } catch { return 'il'; }
-}
-
 const $ = (sel) => document.querySelector(sel);
 const SEG_COLORS = ['#3A86FF', '#4DA3FF', '#73B7F0', '#A7CCEB', '#E0E0E0', '#FFD8A8', '#FFC078', '#FFA94D', '#FF922B', '#F76707'];
 const KEY_STORE = 'rtts:key';
+
+// ---------- countries picked on the home page (one or several) ----------
+const COUNTRIES_STORE = 'rtts:countries';
+let countries = ['il'];
+let LEAGUES = [];
+let CLUBS = [];
+let SINGLE_LEAGUE = true;
+function setCountries(ids) {
+  const clean = PLAYABLE.filter((x) => ids.includes(x));
+  countries = clean.length ? clean : ['il'];
+  try { localStorage.setItem(COUNTRIES_STORE, JSON.stringify(countries)); } catch { /* private mode */ }
+  LEAGUES = countries.map((x) => ALL_LEAGUES.find((l) => l.id === x));
+  CLUBS = ALL_CLUBS.filter((c) => countries.includes(c.league));
+  SINGLE_LEAGUE = LEAGUES.length === 1;
+  renderCountryButton();
+}
+function savedCountries() {
+  try {
+    const list = JSON.parse(localStorage.getItem(COUNTRIES_STORE) || 'null');
+    if (Array.isArray(list)) return list;
+    const old = localStorage.getItem('rtts:country'); // earlier single-country setting
+    if (old) return old === 'all' ? PLAYABLE : [old];
+  } catch { /* ignore */ }
+  return ['il'];
+}
+const allPicked = () => countries.length === PLAYABLE.length;
+// Leaderboard "league" field (max 10 chars): 'all' or the ids glued together, e.g. 'ilen'.
+const countriesCode = () => (allPicked() ? 'all' : countries.join(''));
+const leagueById = (id) => ALL_LEAGUES.find((l) => l.id === id);
+
+function renderCountryButton() {
+  const btn = $('#country-btn');
+  if (!btn) return;
+  $('#country-flags').innerHTML = allPicked()
+    ? globeSvg(26)
+    : LEAGUES.slice(0, 3).map((l) => flagSvg(l.flag, 30)).join('');
+  $('#country-text').textContent = allPicked() ? t('allCountries')
+    : countries.length <= 2 ? LEAGUES.map(countryName).join(', ')
+      : t('nCountries', { n: countries.length });
+}
+function renderCountryChips() {
+  const chip = (id, label, icon, on) => `<button type="button" class="opt${on ? ' on' : ''}" data-country="${id}" aria-pressed="${on}">${icon}<span>${label}</span></button>`;
+  $('#country-chips').innerHTML = chip('all', t('allCountries'), globeSvg(22), allPicked())
+    + PLAYABLE.map((id) => chip(id, countryName(leagueById(id)), flagSvg(leagueById(id).flag, 28), countries.includes(id))).join('');
+}
+function toggleCountry(id) {
+  if (id === 'all') setCountries(allPicked() ? ['il'] : PLAYABLE);
+  else if (countries.includes(id)) { if (countries.length > 1) setCountries(countries.filter((x) => x !== id)); }
+  else setCountries([...countries, id]);
+  renderCountryChips();
+}
+
+// ---------- the player: first name + club they support (kept in this browser) ----------
+const FAN_STORE = 'rtts:fan';
+let fan = null; // { name, club } | { skipped: true }
+let fanCountry = 'il';
+let fanClub = null; // club id, 'other', or null
+let fanThenPlay = false;
+function loadFan() {
+  try { fan = JSON.parse(localStorage.getItem(FAN_STORE) || 'null'); } catch { fan = null; }
+}
+function saveFan(value) {
+  fan = value;
+  try { localStorage.setItem(FAN_STORE, JSON.stringify(value)); } catch { /* private mode */ }
+  if (value?.name) { try { if (!savedNickname()) localStorage.setItem('rtts:nick', value.name); } catch { /* ignore */ } }
+  renderFanPill();
+}
+const fanClubObj = () => ALL_CLUBS.find((c) => c.id === fan?.club) || null;
+function renderFanPill() {
+  const pill = $('#fan-pill');
+  if (!fan?.name) return show(pill, false);
+  const club = fanClubObj();
+  pill.innerHTML = `${club ? flagSvg(leagueById(club.league).flag, 20) : ''}<span>${club
+    ? t('fanPill', { name: fan.name, club: clubName(club) }) : t('fanPillNoClub', { name: fan.name })}</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+  pill.setAttribute('aria-label', t('fanEditAria'));
+  show(pill, true);
+}
+function renderFanCountries() {
+  const opts = [...PLAYABLE.map((id) => ({ id, label: countryName(leagueById(id)), icon: flagSvg(leagueById(id).flag, 26) })),
+    { id: 'other', label: t('fanOtherCountry'), icon: globeSvg(20) }];
+  $('#fan-countries').innerHTML = opts.map((o) => `<button type="button" class="opt flag-opt${fanCountry === o.id ? ' on' : ''}" data-fan-country="${o.id}" aria-pressed="${fanCountry === o.id}">${o.icon}<span>${o.label}</span></button>`).join('');
+  const clubs = fanCountry === 'other' ? [] : ALL_CLUBS.filter((c) => c.league === fanCountry)
+    .sort((a, b) => clubName(a).localeCompare(clubName(b), getLang()));
+  $('#fan-clubs').innerHTML = [...clubs.map((c) => ({ id: c.id, label: clubName(c) })), { id: 'other', label: t('fanOther') }]
+    .map((c) => `<button type="button" class="opt${fanClub === c.id ? ' on' : ''}" data-fan-club="${c.id}" aria-pressed="${fanClub === c.id}">${c.label}</button>`).join('');
+}
+function openFan(thenPlay) {
+  fanThenPlay = thenPlay;
+  const club = fanClubObj();
+  fanCountry = club ? club.league : (fan?.club === 'other' ? 'other' : countries[0]);
+  fanClub = fan?.club || null;
+  $('#fan-name').value = fan?.name || savedNickname() || '';
+  renderFanCountries();
+  show($('#fan-skip'), thenPlay);
+  openModal('#fan');
+  if (!$('#fan-name').value) $('#fan-name').focus();
+}
 
 // ---------- state ----------
 let google = null;
@@ -54,7 +131,8 @@ const game = {
 
 // ---------- small UI helpers ----------
 function show(el, on = true) { el.classList.toggle('hidden', !on); }
-function toast(msg, ms = 4000) {
+// Messages stay up long enough to read: at least 5 s, plus time for longer text.
+function toast(msg, ms = Math.max(5000, 2500 + msg.length * 80)) {
   const el = $('#toast');
   el.textContent = msg;
   show(el, true);
@@ -67,23 +145,15 @@ function closeModals() { document.querySelectorAll('.modal').forEach((m) => show
 // ---------- language ----------
 function applyLang(lang) {
   setLang(lang);
-  renderCountrySelect();
-}
-
-// ---------- home: country dropdown ----------
-function renderCountrySelect() {
-  const sel = $('#country-select');
-  sel.innerHTML = COUNTRY_OPTIONS.map((id) => {
-    const label = id === 'all' ? t('allCountries') : countryName(ALL_LEAGUES.find((l) => l.id === id));
-    return `<option value="${id}">${label}</option>`;
-  }).join('');
-  sel.value = country;
+  renderCountryButton();
+  renderFanPill();
 }
 
 // "Finish the pint & go": drain the glass, then kick off.
 let kickingOff = false;
 function kickOff() {
   if (kickingOff) return;
+  if (!fan) return openFan(true);
   const home = $('#home');
   const homeVisible = !home.classList.contains('hidden');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -125,8 +195,12 @@ function renderTeams(leagueId) {
   $('#guess-heading').textContent = t('pickClub');
   show($('#league-grid'), false);
   show($('#team-view'), true);
-  $('#team-league').innerHTML = `${flagSvg(league.flag, 36)} ${countryName(league)} · ${leagueName(league)}`;
-  show($('#back-leagues'), !SINGLE_LEAGUE);
+  $('#team-league').innerHTML = `${flagSvg(league.flag, 36)} <span>${countryName(league)} · ${leagueName(league)}</span>`;
+  show($('#back-leagues'), false);
+  // Several countries: a row of flags so you can switch country at any time.
+  $('#league-switch').innerHTML = SINGLE_LEAGUE ? '' : LEAGUES.map((l) =>
+    `<button type="button" class="league-tab${l.id === leagueId ? ' on' : ''}" data-league="${l.id}" aria-pressed="${l.id === leagueId}" title="${countryName(l)}">${flagSvg(l.flag, 30)}<span>${countryName(l)}</span></button>`).join('');
+  show($('#league-switch'), !SINGLE_LEAGUE);
   const locale = getLang() === 'he' ? 'he' : 'en';
   const clubs = CLUBS.filter((c) => c.league === leagueId)
     .sort((a, b) => clubName(a).localeCompare(clubName(b), locale));
@@ -343,10 +417,17 @@ function endRound(guess, reason) {
 
   $('#result-verdict').textContent = t(VERDICT_KEY[result]);
   $('#result-verdict').className = `verdict ${result}`;
-  $('#result-club').textContent = clubName(game.club);
-  $('#result-detail').textContent = reason === 'arrived'
+  // Clubs that play at this ground (the one you picked first when it was right).
+  const home = ALL_CLUBS.filter((c) => c.stadium === game.club.stadium && c.league === game.club.league);
+  if (result === 'correct' && guess) home.sort((a, b) => (b.id === guess.id) - (a.id === guess.id));
+  $('#result-club').textContent = home.map(clubName).join(' · ');
+  const notes = [];
+  if (home.length > 1) notes.push(t('sharedBy'));
+  if (fan?.name && fan.club && home.some((c) => c.id === fan.club)) notes.push(t('yourClub', { name: fan.name }));
+  $('#result-detail').textContent = (reason === 'arrived'
     ? t('detailArrived', { walked: km(game.walked) })
-    : t('detailGuess', { club: clubName(guess), km: km(game.distance), walked: km(game.walked) });
+    : t('detailGuess', { club: clubName(guess), km: km(game.distance), walked: km(game.walked) }))
+    + (notes.length ? ` ${notes.join(' ')}` : '');
   $('#result-points').textContent = `+${num(points)}`;
   $('#result-total').textContent = `${t('ptsTotal', { n: num(game.total) })} · ${t('liveScore', { c: game.correct, r: game.history.length })}`;
   $('#next-btn').textContent = game.round >= ROUNDS ? t('seeFullTime') : t('nextRound');
@@ -487,7 +568,7 @@ async function saveScore(e) {
   status.className = 'save-status';
   try {
     await submitScore({
-      nickname, points: game.total, correct: game.correct, rounds: game.history.length, league: country,
+      nickname, points: game.total, correct: game.correct, rounds: game.history.length, league: countriesCode(),
     });
     game.saved = true;
     $('#nick-input').disabled = true;
@@ -567,12 +648,28 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) closeModals();
   const league = e.target.closest('[data-league]')?.dataset.league;
   if (league) renderTeams(league);
+  const ctry = e.target.closest('[data-country]')?.dataset.country;
+  if (ctry) toggleCountry(ctry);
+  const fc = e.target.closest('[data-fan-country]')?.dataset.fanCountry;
+  if (fc) { fanCountry = fc; fanClub = fc === 'other' ? 'other' : null; renderFanCountries(); }
+  const fclub = e.target.closest('[data-fan-club]')?.dataset.fanClub;
+  if (fclub) { fanClub = fclub; renderFanCountries(); }
   const club = e.target.closest('[data-club]')?.dataset.club;
   if (club) pickTeam(club);
 });
 
 $('#lang-btn').addEventListener('click', () => applyLang(getLang() === 'he' ? 'en' : 'he'));
-$('#country-select').addEventListener('change', (e) => setCountry(e.target.value));
+$('#country-btn').addEventListener('click', () => { renderCountryChips(); openModal('#countries'); });
+$('#fan-pill').addEventListener('click', () => openFan(false));
+$('#fan-skip').addEventListener('click', () => { saveFan({ skipped: true }); closeModals(); kickOff(); });
+$('#fan-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('#fan-name').value.replace(/\s+/g, ' ').trim().slice(0, 20);
+  if (!name) { toast(t('fanNameMissing')); $('#fan-name').focus(); return; }
+  saveFan({ name, club: fanClub });
+  closeModals();
+  if (fanThenPlay) { toast(t('letsGo', { name })); kickOff(); }
+});
 $('#back-leagues').addEventListener('click', renderLeagues);
 $('#guess-btn').addEventListener('click', () => {
   if (game.over) return;
@@ -617,6 +714,7 @@ window.addEventListener('rtts:auth-failure', () => {
 $('#save-form').addEventListener('submit', saveScore);
 if (!leaderboardOn()) document.querySelectorAll('.lb-only').forEach((el) => el.classList.add('hidden'));
 
-setCountry(savedCountry());
+loadFan();
+setCountries(savedCountries());
 applyLang(initialLang());
 renderSegments(1);
