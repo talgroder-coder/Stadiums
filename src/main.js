@@ -13,7 +13,7 @@ import {
   t, num, km, clubName, countryName, leagueName, getLang, setLang, initialLang,
 } from './i18n.js';
 import {
-  leaderboardOn, submitScore, fetchTop, rankFor, savedNickname, cleanNickname, playerId,
+  leaderboardOn, submitScore, fetchTop, rankFor, savedNickname, cleanNickname, playerId, submitSuggestion,
 } from './leaderboard.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -414,6 +414,7 @@ function endRound(guess, reason) {
   game.total += points;
   if (result === 'correct') game.correct += 1;
   game.history.push({ club: game.club, guess, result, points, distance: game.distance, walked: game.walked });
+  countStadiumDone();
 
   $('#result-verdict').textContent = t(VERDICT_KEY[result]);
   $('#result-verdict').className = `verdict ${result}`;
@@ -687,9 +688,73 @@ $('#to-start').addEventListener('click', () => {
   panorama.setPano(game.start.pano);
   panorama.setPov({ heading: game.start.heading, pitch: game.start.pitch || 0 });
 });
-$('#next-btn').addEventListener('click', () => {
+// ---------- suggestion box: after a player's 1st, 3rd and 5th stadium (once each) ----------
+const DONE_STORE = 'rtts:stadiums-done';
+const ASKED_STORE = 'rtts:suggest-asked';
+const SUGGEST_AT = [1, 3, 5];
+const readNum = (k) => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
+function countStadiumDone() {
+  try { localStorage.setItem(DONE_STORE, String(readNum(DONE_STORE) + 1)); } catch { /* private mode */ }
+}
+function suggestionDue() {
+  if (!leaderboardOn()) return 0;
+  const done = readNum(DONE_STORE);
+  let asked = [];
+  try { asked = JSON.parse(localStorage.getItem(ASKED_STORE) || '[]'); } catch { /* ignore */ }
+  return SUGGEST_AT.find((n) => done >= n && !asked.includes(n)) || 0;
+}
+function markAsked(stage) {
+  let asked = [];
+  try { asked = JSON.parse(localStorage.getItem(ASKED_STORE) || '[]'); } catch { /* ignore */ }
+  // Asking at 5 also covers any milestone that was skipped over.
+  SUGGEST_AT.filter((n) => n <= stage).forEach((n) => { if (!asked.includes(n)) asked.push(n); });
+  try { localStorage.setItem(ASKED_STORE, JSON.stringify(asked)); } catch { /* ignore */ }
+}
+let suggestStage = 0;
+let afterSuggest = null;
+function openSuggest(stage, then) {
+  suggestStage = stage;
+  afterSuggest = then;
+  $('#suggest-title').textContent = t(stage === 1 ? 'suggestTitle1' : stage === 3 ? 'suggestTitle3' : 'suggestTitle5');
+  $('#suggest-text').value = '';
+  $('#suggest-send').disabled = false;
+  openModal('#suggest');
+  $('#suggest-text').focus();
+}
+function closeSuggest() {
+  markAsked(suggestStage);
+  show($('#suggest'), false);
+  const then = afterSuggest;
+  afterSuggest = null;
+  then?.();
+}
+$('#suggest-skip').addEventListener('click', closeSuggest);
+$('#suggest-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const message = $('#suggest-text').value;
+  if (message.trim().length < 2) { toast(t('suggestEmpty')); $('#suggest-text').focus(); return; }
+  $('#suggest-send').disabled = true;
+  try {
+    await submitSuggestion({
+      message, stage: suggestStage, name: fan?.name, lang: getLang(),
+      countries: countriesCode(), fanClub: fan?.club,
+    });
+    toast(t('suggestThanks', { name: fan?.name ? ` ${fan.name}` : '' }));
+    closeSuggest();
+  } catch {
+    $('#suggest-send').disabled = false;
+    toast(t('suggestFailed'));
+  }
+});
+
+function nextStep() {
   if (game.round >= ROUNDS) showSummary();
   else startRound();
+}
+$('#next-btn').addEventListener('click', () => {
+  const stage = suggestionDue();
+  if (stage) openSuggest(stage, nextStep);
+  else nextStep();
 });
 $('#again-btn').addEventListener('click', newGame);
 $('#tab-stadium').addEventListener('click', () => setResultTab('stadium'));
@@ -704,7 +769,11 @@ $('#key-form').addEventListener('submit', (e) => {
   closeModals();
   newGame();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('#suggest').classList.contains('hidden')) closeSuggest();
+  else closeModals();
+});
 window.addEventListener('rtts:auth-failure', () => {
   show($('#loading'), false);
   localStorage.removeItem(KEY_STORE);

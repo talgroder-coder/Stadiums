@@ -383,6 +383,18 @@
     </form>
   </div>
 
+  <div id="suggest" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="suggest-title">
+    <form class="modal-card pick-card" id="suggest-form" novalidate>
+      <h2 id="suggest-title">Got an idea for the game?</h2>
+      <p data-i18n="suggestText">What would make the walk more fun? A new country, a missing club, a bug – anything.</p>
+      <textarea id="suggest-text" rows="4" maxlength="1000" data-i18n-aria="suggestTitle1"></textarea>
+      <div class="fan-actions">
+        <button type="submit" class="btn btn-kickoff" id="suggest-send" data-i18n="suggestSend">Send</button>
+        <button type="button" class="btn-text" id="suggest-skip" data-i18n="fanSkip">Skip</button>
+      </div>
+    </form>
+  </div>
+
   <div id="toast" class="toast hidden" role="status"></div>
 
   <script type="module" src="/src/main.js"></script>

@@ -92,3 +92,19 @@ export async function rankFor(points, period) {
   const total = Number((res.headers.get('content-range') || '').split('/')[1]);
   return Number.isFinite(total) ? total + 1 : null;
 }
+
+/** Suggestion box: add only (nobody can read them with the public key). */
+export async function submitSuggestion({ message, stage, name, lang, countries, fanClub }) {
+  const text = String(message || '').replace(/\s+/g, ' ').trim().slice(0, 1000);
+  if (text.length < 2) throw new Error('empty');
+  const res = await fetch(`${URL_}/rest/v1/suggestions`, {
+    method: 'POST',
+    headers: headers({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+    body: JSON.stringify({
+      player_id: playerId(), message: text, stage,
+      name: name ? String(name).slice(0, 20) : null,
+      lang: lang || null, countries: countries || null, fan_club: fanClub ? String(fanClub).slice(0, 30) : null,
+    }),
+  });
+  if (!res.ok) throw new Error(`save ${res.status}`);
+}
