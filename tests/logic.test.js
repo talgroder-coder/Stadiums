@@ -94,9 +94,9 @@ test('no country credit when only one league is active', () => {
   assert.equal(scoreGuess(club('beitar'), club('hapoel-jlm'), 1000, { countryCredit: false }).result, 'correct');
 });
 
-test('every Israeli stadium has facts for the result screen', async () => {
+test('every playable stadium has facts for the result screen', async () => {
   const { STADIUM_INFO } = await import('../src/data/stadiums.js');
-  for (const c of CLUBS.filter((x) => x.league === 'il')) {
+  for (const c of CLUBS.filter((x) => x.league !== 'fr')) {
     const info = STADIUM_INFO[c.stadium];
     assert.ok(info, `no info for ${c.stadium}`);
     assert.ok(info.facts.length >= 2, c.stadium);
@@ -110,7 +110,7 @@ test('every English string has a Hebrew translation, and every active club a Heb
   assert.deepEqual(missing, []);
   for (const c of CLUBS) assert.ok(CLUB_HE[c.id], c.id);
   const { STADIUM_INFO } = await import('../src/data/stadiums.js');
-  for (const c of CLUBS.filter((x) => x.league === 'il')) {
+  for (const c of CLUBS.filter((x) => x.league !== 'fr')) {
     const he = STADIUM_INFO[c.stadium].he;
     assert.ok(he?.name && he?.city && he?.facts?.length >= 2, c.stadium);
   }

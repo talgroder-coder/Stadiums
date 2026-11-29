@@ -2,7 +2,14 @@
 // Checked against Wikipedia, Stadium Guide, StadiumDB and news reports (Nov 2026).
 // Each entry has English facts and a Hebrew version (he): name, city and facts.
 
+import EN from './facts/en.js';
+import ES from './facts/es.js';
+import IT from './facts/it.js';
+import DE from './facts/de.js';
+import AR from './facts/ar.js';
+
 export const STADIUM_INFO = {
+  ...EN, ...ES, ...IT, ...DE, ...AR,
   'Bloomfield Stadium': {
     opened: 1962,
     seats: 29400,
