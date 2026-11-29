@@ -4,6 +4,10 @@ A football geo-guessing game. Every round starts about **1 km from a stadium**, 
 
 **Classic mode only** for now: 5 rounds. Right now only **Israeli stadiums** (Ligat HaAl 2025/26) are switched on. To add the other leagues, edit `ACTIVE_LEAGUES` in `src/data/clubs.js` (England, Spain, Italy, Germany and France are already in the file).
 
+## Languages
+
+English and Hebrew (right to left). The small button on the home page switches language; the choice is remembered in the browser, and Hebrew browsers start in Hebrew. All text lives in `src/i18n.js`; Hebrew club names are there too, and Hebrew stadium names and facts are in `src/data/stadiums.js`.
+
 ## Rules
 
 - Right club: `1,000 × (distance left ÷ 1 km)`, at least 100, at most 1,000.

@@ -2,21 +2,23 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import './style.css';
 import { LEAGUES as ALL_LEAGUES, CLUBS as ALL_CLUBS, HANDPICKED, ACTIVE_LEAGUES } from './data/clubs.js';
+import { STADIUM_INFO } from './data/stadiums.js';
 import { flagSvg } from './flags.js';
 import {
-  ROUNDS, ARRIVED_DISTANCE, HINT_AFTER_COLD, pointsAt, scoreGuess, trend, heatSegments, pickClubs, formatKm,
+  ROUNDS, ARRIVED_DISTANCE, HINT_AFTER_COLD, pointsAt, scoreGuess, trend, heatSegments, pickClubs,
   nextColdStreak, relativeDirection,
 } from './logic.js';
+import { loadGoogleMaps, stadiumLocation, findStart, handpickedStart, findStadiumView } from './maps.js';
+import {
+  t, num, km, clubName, countryName, leagueName, getLang, setLang, initialLang,
+} from './i18n.js';
 
 // Only the leagues switched on in clubs.js (Israel for now).
 const LEAGUES = ALL_LEAGUES.filter((l) => ACTIVE_LEAGUES.includes(l.id));
 const CLUBS = ALL_CLUBS.filter((c) => ACTIVE_LEAGUES.includes(c.league));
 const SINGLE_LEAGUE = LEAGUES.length === 1;
-import { loadGoogleMaps, stadiumLocation, findStart, handpickedStart, findStadiumView } from './maps.js';
-import { STADIUM_INFO } from './data/stadiums.js';
 
 const $ = (sel) => document.querySelector(sel);
-const fmt = (n) => n.toLocaleString('en-US');
 const SEG_COLORS = ['#3A86FF', '#4DA3FF', '#73B7F0', '#A7CCEB', '#E0E0E0', '#FFD8A8', '#FFC078', '#FFA94D', '#FF922B', '#F76707'];
 const KEY_STORE = 'rtts:key';
 
@@ -27,27 +29,33 @@ const game = {
   clubs: [], round: 0, total: 0, history: [],
   // per round
   club: null, stadium: null, start: null, path: [], walked: 0, coldStreak: 0, hint: false,
-  prevDistance: null, distance: 0, over: true,
+  prevDistance: null, distance: 0, over: true, trend: 'same',
   pickedLeague: null, pickedClub: null,
 };
 
 // ---------- small UI helpers ----------
 function show(el, on = true) { el.classList.toggle('hidden', !on); }
 function toast(msg, ms = 4000) {
-  const t = $('#toast');
-  t.textContent = msg;
-  show(t, true);
+  const el = $('#toast');
+  el.textContent = msg;
+  show(el, true);
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => show(t, false), ms);
+  toast._t = setTimeout(() => show(el, false), ms);
 }
 function openModal(id) { show($(id), true); $(id).querySelector('button, input')?.focus(); }
 function closeModals() { document.querySelectorAll('.modal').forEach((m) => show(m, false)); }
 
+// ---------- language ----------
+function applyLang(lang) {
+  setLang(lang);
+  renderHomeLeagues();
+}
+
 // ---------- home ----------
 function renderHomeLeagues() {
   $('#home-leagues-title').textContent = SINGLE_LEAGUE
-    ? `Tonight: clubs from ${LEAGUES[0].country} · ${LEAGUES[0].name}`
-    : `Tonight: clubs from ${LEAGUES.map((l) => l.country).join(', ')}`;
+    ? t('tonightOne', { country: countryName(LEAGUES[0]), league: leagueName(LEAGUES[0]) })
+    : t('tonightMany', { countries: LEAGUES.map(countryName).join(', ') });
 }
 
 // "Finish the pint & go": drain the glass, then kick off.
@@ -78,12 +86,12 @@ function renderLeagues() {
   if (SINGLE_LEAGUE) return renderTeams(LEAGUES[0].id);
   game.pickedLeague = null;
   game.pickedClub = null;
-  $('#guess-heading').textContent = 'Which league is it?';
+  $('#guess-heading').textContent = t('whichLeague');
   show($('#league-grid'), true);
   show($('#team-view'), false);
   $('#league-grid').innerHTML = LEAGUES.map((l) => `
     <button type="button" class="league-btn" data-league="${l.id}">
-      ${flagSvg(l.flag, 54)}<b>${l.country}</b><span>${l.name}</span>
+      ${flagSvg(l.flag, 54)}<b>${countryName(l)}</b><span>${leagueName(l)}</span>
     </button>`).join('');
   updateGuessButton();
 }
@@ -92,21 +100,23 @@ function renderTeams(leagueId) {
   const league = LEAGUES.find((l) => l.id === leagueId);
   game.pickedLeague = SINGLE_LEAGUE ? null : leagueId; // single league: panel may close again
   game.pickedClub = null;
-  $('#guess-heading').textContent = 'Pick a club';
+  $('#guess-heading').textContent = t('pickClub');
   show($('#league-grid'), false);
   show($('#team-view'), true);
-  $('#team-league').innerHTML = `${flagSvg(league.flag, 36)} ${league.country} · ${league.name}`;
+  $('#team-league').innerHTML = `${flagSvg(league.flag, 36)} ${countryName(league)} · ${leagueName(league)}`;
   show($('#back-leagues'), !SINGLE_LEAGUE);
-  const clubs = CLUBS.filter((c) => c.league === leagueId).sort((a, b) => a.name.localeCompare(b.name));
+  const locale = getLang() === 'he' ? 'he' : 'en';
+  const clubs = CLUBS.filter((c) => c.league === leagueId)
+    .sort((a, b) => clubName(a).localeCompare(clubName(b), locale));
   $('#team-grid').innerHTML = clubs.map((c) =>
-    `<button type="button" class="team-btn" data-club="${c.id}">${c.name}</button>`).join('');
+    `<button type="button" class="team-btn" data-club="${c.id}">${clubName(c)}</button>`).join('');
   updateGuessButton();
 }
 
 function pickTeam(id) {
   game.pickedClub = CLUBS.find((c) => c.id === id) || null;
   document.querySelectorAll('.team-btn').forEach((b) => b.classList.toggle('selected', b.dataset.club === id));
-  $('#guess-heading').textContent = game.pickedClub ? `Selected: ${game.pickedClub.name}` : 'Pick a club';
+  $('#guess-heading').textContent = game.pickedClub ? t('selected', { club: clubName(game.pickedClub) }) : t('pickClub');
   updateGuessButton();
 }
 
@@ -115,11 +125,13 @@ function updateGuessButton() {
   const ready = !!game.pickedClub && !game.over;
   btn.disabled = game.over;
   btn.classList.toggle('ready', ready);
-  btn.innerHTML = ready ? `<span>Lock it in<span class="lock-club">: ${game.pickedClub.name}</span></span>` : 'Ready to guess?';
+  btn.innerHTML = ready
+    ? `<span>${t('lockIn')}<span class="lock-club">: ${clubName(game.pickedClub)}</span></span>`
+    : t('readyToGuess');
 }
 
-// Small "Guess the club" pill by default; the full panel opens on click
-// (or the Guess button) and closes again if you move away before picking a league.
+// Small "Ready to guess?" pill by default; the full panel opens on click
+// and closes again if you move away before picking anything.
 function setPanelOpen(open) {
   $('#guess-panel').classList.toggle('collapsed', !open);
   $('#guess-mini').setAttribute('aria-expanded', String(open));
@@ -130,21 +142,23 @@ function renderMiniFlags() {
 
 // ---------- HUD ----------
 function updateHud() {
-  $('#round-chip').textContent = `Round ${game.round}/${ROUNDS}`;
-  $('#total-chip').textContent = `${fmt(game.total)} pts`;
-  $('#worth-chip').textContent = `Guess now: ${fmt(pointsAt(game.distance))}`;
-  $('#distance').textContent = `${formatKm(game.distance)} from the stadium`;
-  $('#walked').textContent = `Walked ${formatKm(game.walked)}`;
+  $('#round-chip').textContent = t('round', { n: game.round, total: ROUNDS });
+  $('#total-chip').textContent = t('pts', { n: num(game.total) });
+  $('#worth-chip').textContent = t('guessNow', { n: num(pointsAt(game.distance)) });
+  $('#distance').textContent = t('fromStadium', { km: km(game.distance) });
+  $('#walked').textContent = t('walked', { km: km(game.walked) });
   renderSegments(heatSegments(game.distance));
 }
 
-function setTrend(t) {
+function setTrend(tr) {
+  game.trend = tr;
   const el = $('#trend');
-  el.className = `trend ${t}`;
-  el.textContent = t === 'warmer' ? 'WARMER' : t === 'colder' ? 'COLDER' : '';
+  el.className = `trend ${tr}`;
+  el.textContent = tr === 'warmer' ? t('warmer') : tr === 'colder' ? t('colder') : '';
 }
 
 // ---------- direction hint ----------
+const DIR_KEY = { 'straight ahead': 'dirAhead', 'to your right': 'dirRight', 'behind you': 'dirBehind', 'to your left': 'dirLeft' };
 function updateHint() {
   const el = $('#hint');
   if (!game.hint || game.over || !panorama) return show(el, false);
@@ -153,7 +167,7 @@ function updateHint() {
   const to = google.maps.geometry.spherical.computeHeading(pos, game.stadium);
   const { rel, words } = relativeDirection(to, panorama.getPov().heading);
   $('#hint-arrow').style.transform = `rotate(${rel}deg)`;
-  $('#hint-text').textContent = words;
+  $('#hint-text').textContent = t(DIR_KEY[words]);
   show(el, true);
 }
 
@@ -192,11 +206,11 @@ function onMove() {
   }
   game.path.push(pos);
   const d = computeDistanceBetween(pos, game.stadium);
-  const t = trend(game.prevDistance, d);
-  setTrend(t);
-  game.coldStreak = nextColdStreak(game.coldStreak, t);
+  const tr = trend(game.prevDistance, d);
+  setTrend(tr);
+  game.coldStreak = nextColdStreak(game.coldStreak, tr);
   if (game.coldStreak >= HINT_AFTER_COLD) game.hint = true;
-  if (t === 'warmer') game.hint = false; // back on track: hint goes away
+  if (tr === 'warmer') game.hint = false; // back on track: hint goes away
   updateHint();
   game.prevDistance = d;
   game.distance = d;
@@ -218,7 +232,6 @@ async function startRound() {
   game.over = true;
   show($('#result'), false);
   show($('#loading'), true);
-  $('#loading-text').textContent = 'Finding a street 1 km from a stadium…';
 
   let prepared = null;
   let attempts = 0;
@@ -226,9 +239,7 @@ async function startRound() {
   while (!prepared && game.clubs.length && attempts < 8) {
     attempts += 1;
     const club = game.clubs.shift();
-    $('#loading-text').textContent = attempts === 1
-      ? 'Walking out with the fans… finding a street 1 km from the ground'
-      : `Still looking for a good street… (${attempts})`;
+    $('#loading-text').textContent = attempts === 1 ? t('loadingFirst') : t('loadingMore', { n: attempts });
     try {
       prepared = await prepareRound(club);
     } catch (err) {
@@ -242,10 +253,10 @@ async function startRound() {
     if (game.round === 0) {
       show($('#game'), false);
       show($('#home'), true);
-      toast('Couldn’t find a walkable street near the stadiums just now. Press Play to try again.', 8000);
+      toast(t('noStreetFirst'), 8000);
       return;
     }
-    toast('Couldn’t find a walkable street for the next round, so the game ends here.', 8000);
+    toast(t('noStreetNext'), 8000);
     return showSummary();
   }
 
@@ -267,6 +278,8 @@ async function startRound() {
   show($('#loading'), false);
 }
 
+const VERDICT_KEY = { correct: 'verdictCorrect', country: 'verdictCountry', wrong: 'verdictWrong', arrived: 'verdictArrived' };
+
 function endRound(guess, reason) {
   if (game.over) return;
   game.over = true;
@@ -279,18 +292,15 @@ function endRound(guess, reason) {
   game.total += points;
   game.history.push({ club: game.club, guess, result, points, distance: game.distance, walked: game.walked });
 
-  const verdict = {
-    correct: 'Correct', country: 'Right country, wrong club', wrong: 'Wrong club', arrived: 'You reached the ground',
-  }[result];
-  $('#result-verdict').textContent = verdict;
+  $('#result-verdict').textContent = t(VERDICT_KEY[result]);
   $('#result-verdict').className = `verdict ${result}`;
-  $('#result-club').textContent = game.club.name;
+  $('#result-club').textContent = clubName(game.club);
   $('#result-detail').textContent = reason === 'arrived'
-    ? `You walked ${formatKm(game.walked)} and arrived without guessing.`
-    : `You guessed ${guess.name} ${formatKm(game.distance)} from the ground, after walking ${formatKm(game.walked)}.`;
-  $('#result-points').textContent = `+${fmt(points)}`;
-  $('#result-total').textContent = `pts · total ${fmt(game.total)}`;
-  $('#next-btn').textContent = game.round >= ROUNDS ? 'See full time' : 'Next round';
+    ? t('detailArrived', { walked: km(game.walked) })
+    : t('detailGuess', { club: clubName(guess), km: km(game.distance), walked: km(game.walked) });
+  $('#result-points').textContent = `+${num(points)}`;
+  $('#result-total').textContent = t('ptsTotal', { n: num(game.total) });
+  $('#next-btn').textContent = game.round >= ROUNDS ? t('seeFullTime') : t('nextRound');
   renderStadiumInfo(game.club);
   show($('#result'), true);
   drawResultMap();
@@ -299,14 +309,22 @@ function endRound(guess, reason) {
 }
 
 // ---------- stadium reveal ----------
+function stadiumLabel(club) {
+  const he = getLang() === 'he' ? STADIUM_INFO[club.stadium]?.he : null;
+  return { name: he?.name || club.stadium, city: he?.city || club.city };
+}
+
 function renderStadiumInfo(club) {
   const info = STADIUM_INFO[club.stadium];
-  $('#stadium-name').textContent = `${club.stadium}, ${club.city}`;
+  const he = getLang() === 'he' ? info?.he : null;
+  const { name, city } = stadiumLabel(club);
+  $('#stadium-name').textContent = `${name}, ${city}`;
   const chips = [];
-  if (info?.opened) chips.push(`Opened ${info.opened}`);
-  if (info?.seats) chips.push(`${info.seats} seats`);
+  if (info?.opened) chips.push(t('opened', { year: info.opened }));
+  if (info?.seats) chips.push(t(info.approx ? 'seatsAbout' : 'seats', { n: num(info.seats) }));
   $('#stadium-chips').innerHTML = chips.map((c) => `<span>${c}</span>`).join('');
-  $('#stadium-facts').innerHTML = (info?.facts || []).map((f) => `<li>${f}</li>`).join('');
+  const facts = he?.facts || info?.facts || [];
+  $('#stadium-facts').innerHTML = facts.map((f) => `<li>${f}</li>`).join('');
 }
 
 let stadiumPano = null;
@@ -369,22 +387,23 @@ function drawResultMap() {
   const stadium = toLL(game.stadium);
   L.polyline(walked, { color: '#F76707', weight: 5, dashArray: '2 10', lineCap: 'round' }).addTo(leafletMap);
   L.polyline([here, stadium], { color: '#111111', weight: 3, dashArray: '8 8' }).addTo(leafletMap);
-  L.circleMarker(start, { radius: 8, color: '#FBFBF8', weight: 3, fillColor: '#111111', fillOpacity: 1 })
-    .bindTooltip('Start · 1 km out', { permanent: true, direction: 'top' }).addTo(leafletMap);
+  L.circleMarker(start, { radius: 8, color: '#FFFFFF', weight: 3, fillColor: '#111111', fillOpacity: 1 })
+    .bindTooltip(t('mapStart'), { permanent: true, direction: 'top' }).addTo(leafletMap);
   L.circleMarker(here, { radius: 9, color: '#FFFFFF', weight: 3, fillColor: '#FF922B', fillOpacity: 1 })
-    .bindTooltip(game.history.at(-1).result === 'arrived' ? 'You arrived' : 'You guessed here', { permanent: true, direction: 'top' }).addTo(leafletMap);
-  L.circleMarker(stadium, { radius: 11, color: '#23242F', weight: 3, fillColor: '#7FB069', fillOpacity: 1 })
-    .bindTooltip(game.club.stadium, { permanent: true, direction: 'bottom' }).addTo(leafletMap);
+    .bindTooltip(game.history.at(-1).result === 'arrived' ? t('mapArrived') : t('mapGuess'), { permanent: true, direction: 'top' }).addTo(leafletMap);
+  L.circleMarker(stadium, { radius: 11, color: '#111111', weight: 3, fillColor: '#7FB069', fillOpacity: 1 })
+    .bindTooltip(stadiumLabel(game.club).name, { permanent: true, direction: 'bottom' }).addTo(leafletMap);
   resultBounds = L.latLngBounds([start, here, stadium]).pad(0.25);
   leafletMap.fitBounds(resultBounds);
   setTimeout(refitResultMap, 50);
 }
 
+const SUM_KEY = { correct: 'sumCorrect', country: 'sumCountry', arrived: 'sumArrived', wrong: 'sumWrong' };
 function showSummary() {
   show($('#result'), false);
-  $('#summary-total').textContent = `${fmt(game.total)} points`;
+  $('#summary-total').textContent = t('points', { n: num(game.total) });
   $('#summary-list').innerHTML = game.history.map((h) => `
-    <li><b>${h.club.name}</b><span>${h.result === 'correct' ? 'Correct' : h.result === 'country' ? 'Right country' : h.result === 'arrived' ? 'Reached the ground' : 'Wrong'} · ${formatKm(h.distance)} out</span><em>+${fmt(h.points)}</em></li>`).join('');
+    <li><b>${clubName(h.club)}</b><span>${t(SUM_KEY[h.result] || 'sumWrong')} · ${t('kmOut', { km: km(h.distance) })}</span><em>+${num(h.points)}</em></li>`).join('');
   show($('#summary'), true);
 }
 
@@ -396,9 +415,9 @@ async function newGame() {
   show($('#game'), true);
   show($('#summary'), false);
   show($('#loading'), true);
-  $('#loading-text').textContent = 'Leaving the pub…';
+  $('#loading-text').textContent = t('loadingPub');
   try {
-    google = await loadGoogleMaps(key);
+    google = await loadGoogleMaps(key, getLang());
   } catch (err) {
     show($('#loading'), false);
     toast(err.message);
@@ -422,6 +441,7 @@ document.addEventListener('click', (e) => {
   if (club) pickTeam(club);
 });
 
+$('#lang-btn').addEventListener('click', () => applyLang(getLang() === 'he' ? 'en' : 'he'));
 $('#back-leagues').addEventListener('click', renderLeagues);
 $('#guess-btn').addEventListener('click', () => {
   if (game.over) return;
@@ -460,9 +480,9 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal
 window.addEventListener('rtts:auth-failure', () => {
   show($('#loading'), false);
   localStorage.removeItem(KEY_STORE);
-  toast('Google rejected the API key. Check that Maps JavaScript API is enabled, billing is on, and this site is allowed in the key’s website restrictions.', 12000);
+  toast(t('keyRejected'), 12000);
 });
 
-renderHomeLeagues();
+applyLang(initialLang());
 renderMiniFlags();
 renderSegments(1);

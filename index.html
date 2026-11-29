@@ -9,35 +9,36 @@
   <title>Road to the Stadium</title>
   <meta name="description" content="A football geo-guessing game: walk to the stadium from 1 km out and name the club before you get there.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;600&family=Caveat:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;600&family=Caveat:wght@600;700&family=Heebo:wght@400;600;800&family=Amatic+SC:wght@700&display=swap">
 </head>
 <body>
   <!-- HOME: the pre-match pub -->
   <main id="home" class="screen pub">
     <nav class="nav">
-      <span class="brand">Road to the Stadium</span>
+      <span class="brand" data-i18n="brand">Road to the Stadium</span>
       <div class="nav-links">
-        <button type="button" class="link" data-action="howto">How to play</button>
+        <button type="button" class="link" data-action="howto" data-i18n="howToPlay">How to play</button>
+        <button type="button" class="lang-btn" id="lang-btn" data-i18n="langSwitch" data-i18n-aria="langSwitchAria">עברית</button>
       </div>
     </nav>
 
     <section class="pub-hero">
       <div class="pub-text">
-        <p class="pub-eyebrow">Matchday · the pub before kick-off</p>
-        <h1>Ready to go to the match?</h1>
-        <p class="lead">Last sip. The ground is about <b>1 km</b> away, somewhere in Israel. Walk there with the fans, read the streets – graffiti, scarves, fan shops – and name the club before you see the stadium.</p>
+        <p class="pub-eyebrow" data-i18n="pubEyebrow">Matchday · the pub before kick-off</p>
+        <h1 data-i18n="pubTitle">Ready to go to the match?</h1>
+        <p class="lead" data-i18n-html="pubLead">Last sip. The ground is about <b>1 km</b> away, somewhere in Israel. Walk there with the fans, read the streets – graffiti, scarves, fan shops – and name the club before you see the stadium.</p>
         <div class="hero-actions">
           <button type="button" class="btn btn-kickoff" data-action="play">
-            Finish the pint &amp; go
+            <span data-i18n="kickoff">Finish the pint &amp; go</span>
             <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M13 6 L19 12 L13 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
-          <button type="button" class="btn btn-wood btn-xl" data-action="howto">How to play</button>
+          <button type="button" class="btn btn-wood btn-xl" data-action="howto" data-i18n="howToPlay">How to play</button>
         </div>
         <p class="pub-small" id="home-leagues-title">Tonight: clubs from Israel · Ligat HaAl</p>
       </div>
 
       <div class="pub-scene">
-        <svg class="pub-art" viewBox="0 0 520 520" role="img" aria-label="A pint of beer and an orange and white scarf on a pub counter, floodlights glowing through the window">
+        <svg class="pub-art" viewBox="0 0 520 520" role="img" data-i18n-aria="pubArt" aria-label="A pint of beer and an orange and white scarf on a pub counter, floodlights glowing through the window">
           <defs>
             <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101833"/><stop offset="1" stop-color="#2B2650"/></linearGradient>
             <linearGradient id="beerFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B733"/><stop offset="1" stop-color="#D9831F"/></linearGradient>
@@ -86,12 +87,12 @@
           <path d="M210 176 L222 396" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="7" stroke-linecap="round"/>
         </svg>
 
-        <div class="chalkboard" aria-label="Tonight's fixtures">
-          <p class="chalk-title">Tonight</p>
+        <div class="chalkboard" data-i18n-aria="chalkAria" aria-label="Tonight's fixtures">
+          <p class="chalk-title" data-i18n="chalkTitle">Tonight</p>
           <ol>
-            <li>5 matches, 5 grounds</li>
-            <li>Start 1 km out</li>
-            <li>Guess early = more points</li>
+            <li data-i18n="chalk1">5 matches, 5 grounds</li>
+            <li data-i18n="chalk2">Start 1 km out</li>
+            <li data-i18n="chalk3">Guess early = more points</li>
           </ol>
         </div>
       </div>
@@ -99,10 +100,10 @@
   </main>
 
   <!-- GAME -->
-  <main id="game" class="screen hidden" aria-label="Game">
-    <div id="pano" aria-label="Street View"></div>
+  <main id="game" class="screen hidden" aria-label="Game" data-i18n-aria="game">
+    <div id="pano" dir="ltr" aria-label="Street View" data-i18n-aria="streetView"></div>
 
-    <div class="tab tab-title">Road to the Stadium</div>
+    <div class="tab tab-title" data-i18n="brand">Road to the Stadium</div>
 
     <div class="tab tab-meter" aria-live="polite">
       <div class="meter-top">
@@ -110,10 +111,10 @@
         <span id="trend" class="trend"></span>
       </div>
       <div id="segments" class="segments" aria-hidden="true"></div>
-      <div class="meter-ends"><span>Cold</span><span>Hot</span></div>
+      <div class="meter-ends"><span data-i18n="cold">Cold</span><span data-i18n="hot">Hot</span></div>
       <div id="hint" class="hint hidden" role="status">
         <svg id="hint-arrow" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#FBFBF8"/><path d="M17 6 L25 20 L19 18 L19 28 L15 28 L15 18 L9 20 Z" fill="#C8161F"/></svg>
-        <span><b>Hint:</b> the stadium is <span id="hint-text">ahead</span></span>
+        <span><b data-i18n="hintLabel">Hint:</b> <span data-i18n="hintPrefix">the stadium is</span> <span id="hint-text">ahead</span></span>
       </div>
     </div>
 
@@ -125,10 +126,10 @@
 
     <div id="guess-panel" class="guess-panel collapsed">
       <button type="button" class="guess-mini" id="guess-mini" aria-expanded="false" aria-controls="guess-full">
-        <span class="mini-text">Ready to guess?</span><span id="mini-flags" class="mini-flags" aria-hidden="true"></span>
+        <span class="mini-text" data-i18n="readyToGuess">Ready to guess?</span><span id="mini-flags" class="mini-flags" aria-hidden="true"></span>
       </button>
       <div class="guess-tab"><span id="guess-heading">Which league is it?</span>
-        <button type="button" class="tab-close" id="guess-close" aria-label="Minimise guess panel">
+        <button type="button" class="tab-close" id="guess-close" aria-label="Minimise guess panel" data-i18n-aria="minimise">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 9 L7 5 L11 9" transform="rotate(180 7 7)" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
@@ -136,7 +137,7 @@
         <div id="league-grid" class="league-grid"></div>
         <div id="team-view" class="hidden">
           <div class="team-head">
-            <button type="button" class="btn btn-slate btn-sm" id="back-leagues">Back to leagues</button>
+            <button type="button" class="btn btn-slate btn-sm" id="back-leagues" data-i18n="backToLeagues">Back to leagues</button>
             <span id="team-league"></span>
           </div>
           <div id="team-grid" class="team-grid"></div>
@@ -146,10 +147,10 @@
 
     <div class="bottombar">
       <div class="bar-left">
-        <button type="button" class="btn btn-red btn-icon" id="to-start" aria-label="Back to start" title="Back to start">
+        <button type="button" class="btn btn-red btn-icon" id="to-start" aria-label="Back to start" data-i18n-aria="backToStart">
           <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9 A8 8 0 1 1 6 17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 4 L5 9 L10 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <button type="button" class="btn btn-slate" data-action="howto">How to play</button>
+        <button type="button" class="btn btn-slate" data-action="howto" data-i18n="howToPlay">How to play</button>
         <span class="walked">
           <svg width="22" height="28" viewBox="0 0 24 46" aria-hidden="true"><circle cx="14" cy="6" r="6" fill="currentColor"/><path d="M14 14 L12 30 L4 44 M12 30 L20 44 M13 18 L4 26 M13 18 L22 24" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
           <span id="walked">Walked 0.0 km</span>
@@ -167,13 +168,13 @@
 
     <div id="result" class="overlay hidden" aria-live="polite">
       <div class="result-media" id="result-media">
-        <div class="media-tabs" role="tablist" aria-label="Result view">
-          <button type="button" role="tab" id="tab-stadium" aria-selected="true">The stadium</button>
-          <button type="button" role="tab" id="tab-walk" aria-selected="false">Your walk</button>
+        <div class="media-tabs" role="tablist" aria-label="Result view" data-i18n-aria="resultView">
+          <button type="button" role="tab" id="tab-stadium" aria-selected="true" data-i18n="tabStadium">The stadium</button>
+          <button type="button" role="tab" id="tab-walk" aria-selected="false" data-i18n="tabWalk">Your walk</button>
         </div>
-        <div id="result-stadium" class="result-stadium" aria-label="Street View of the stadium"></div>
-        <p id="result-stadium-missing" class="stadium-missing hidden">No Street View right at this ground, so here’s the map.</p>
-        <div id="result-map" class="result-map" aria-label="Map of your walk"></div>
+        <div id="result-stadium" class="result-stadium" dir="ltr" aria-label="Street View of the stadium" data-i18n-aria="stadiumViewAria"></div>
+        <p id="result-stadium-missing" class="stadium-missing hidden" data-i18n="noStadiumView">No Street View right at this ground, so here’s the map.</p>
+        <div id="result-map" class="result-map" dir="ltr" aria-label="Map of your walk" data-i18n-aria="walkMapAria"></div>
       </div>
       <div class="result-card">
         <p id="result-verdict" class="verdict"></p>
@@ -193,12 +194,12 @@
 
     <div id="summary" class="overlay center hidden">
       <div class="summary-card">
-        <p class="eyebrow">Full time</p>
+        <p class="eyebrow" data-i18n="fullTime">Full time</p>
         <h2 id="summary-total"></h2>
         <ol id="summary-list"></ol>
         <div class="hero-actions">
-          <button type="button" class="btn btn-red btn-xl" id="again-btn">Play again</button>
-          <button type="button" class="btn btn-slate btn-xl" id="home-btn">Home</button>
+          <button type="button" class="btn btn-red btn-xl" id="again-btn" data-i18n="playAgain">Play again</button>
+          <button type="button" class="btn btn-slate btn-xl" id="home-btn" data-i18n="home">Home</button>
         </div>
       </div>
     </div>
@@ -207,31 +208,31 @@
   <!-- HOW TO PLAY -->
   <div id="howto" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
     <div class="modal-card">
-      <h2 id="howto-title">How to play</h2>
+      <h2 id="howto-title" data-i18n="rulesTitle">How to play</h2>
       <ol class="rules">
-        <li>Every round starts about <b>1 km</b> from a football stadium. You can’t see it yet.</li>
-        <li>Walk with the arrows on the street, or click where you want to go.</li>
-        <li>The meter at the top says <b>warmer</b> or <b>colder</b> after every step.</li>
-        <li>Guess any time: pick the country, then the club, then press <b>Guess</b>.</li>
-        <li>Right club: up to <b>1,000</b> points. The closer you are, the fewer points (at least 100).</li>
-        <li>Reach the stadium without guessing and the round is over with 0 points.</li>
-        <li>Clubs that share a ground (Bloomfield, Teddy, Sammy Ofer…) both count as right.</li>
-        <li>Going the wrong way? After 3 colder steps in a row you get a hint arrow pointing to the stadium.</li>
+        <li data-i18n-html="rule1"></li>
+        <li data-i18n-html="rule2"></li>
+        <li data-i18n-html="rule3"></li>
+        <li data-i18n-html="rule4"></li>
+        <li data-i18n-html="rule5"></li>
+        <li data-i18n-html="rule6"></li>
+        <li data-i18n-html="rule7"></li>
+        <li data-i18n-html="rule8"></li>
       </ol>
-      <button type="button" class="btn btn-red" data-close>Got it</button>
+      <button type="button" class="btn btn-red" data-close data-i18n="gotIt">Got it</button>
     </div>
   </div>
 
   <!-- API KEY GATE (only when the site was built without a key) -->
   <div id="keygate" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="key-title">
     <form class="modal-card" id="key-form">
-      <h2 id="key-title">Google Maps key needed</h2>
-      <p>This copy of the game was built without a key. Paste a Google Maps JavaScript API key to play. It stays in this browser only.</p>
-      <label for="key-input">API key</label>
+      <h2 id="key-title" data-i18n="keyTitle">Google Maps key needed</h2>
+      <p data-i18n="keyText">This copy of the game was built without a key. Paste a Google Maps JavaScript API key to play. It stays in this browser only.</p>
+      <label for="key-input" data-i18n="keyLabel">API key</label>
       <input id="key-input" type="password" autocomplete="off" required>
       <div class="hero-actions">
-        <button type="submit" class="btn btn-red">Save and play</button>
-        <button type="button" class="btn btn-slate" data-close>Cancel</button>
+        <button type="submit" class="btn btn-red" data-i18n="keySave">Save and play</button>
+        <button type="button" class="btn btn-slate" data-close data-i18n="cancel">Cancel</button>
       </div>
     </form>
   </div>

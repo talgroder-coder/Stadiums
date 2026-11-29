@@ -103,3 +103,17 @@ test('every active stadium has facts for the result screen', async () => {
     assert.ok(info.facts.length >= 2, c.stadium);
   }
 });
+
+test('every English string has a Hebrew translation, and every active club a Hebrew name', async () => {
+  const { _test } = await import('../src/i18n.js');
+  const { STRINGS, CLUB_HE } = _test;
+  const missing = Object.keys(STRINGS.en).filter((k) => !(k in STRINGS.he));
+  assert.deepEqual(missing, []);
+  const { ACTIVE_LEAGUES } = await import('../src/data/clubs.js');
+  for (const c of CLUBS.filter((x) => ACTIVE_LEAGUES.includes(x.league))) assert.ok(CLUB_HE[c.id], c.id);
+  const { STADIUM_INFO } = await import('../src/data/stadiums.js');
+  for (const c of CLUBS.filter((x) => ACTIVE_LEAGUES.includes(x.league))) {
+    const he = STADIUM_INFO[c.stadium].he;
+    assert.ok(he?.name && he?.city && he?.facts?.length >= 2, c.stadium);
+  }
+});

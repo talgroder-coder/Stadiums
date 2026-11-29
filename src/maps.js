@@ -4,7 +4,7 @@ import { START_DISTANCE, START_TOLERANCE, parseStreetViewUrl } from './logic.js'
 let loading = null;
 
 /** Load the Maps JavaScript API once. Resolves with window.google. */
-export function loadGoogleMaps(key) {
+export function loadGoogleMaps(key, language = 'en') {
   if (window.google?.maps?.StreetViewPanorama) return Promise.resolve(window.google);
   if (loading) return loading;
   loading = new Promise((resolve, reject) => {
@@ -13,7 +13,7 @@ export function loadGoogleMaps(key) {
       window.dispatchEvent(new CustomEvent('rtts:auth-failure'));
     };
     const s = document.createElement('script');
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&libraries=geometry&callback=__rttsMapsReady`;
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&libraries=geometry&language=${language === 'he' ? 'iw' : 'en'}&callback=__rttsMapsReady`;
     s.async = true;
     s.onerror = () => reject(new Error('Could not load Google Maps.'));
     document.head.appendChild(s);
