@@ -4,7 +4,8 @@
 // the table's row level security decides what it may do: read and add only).
 
 const ENV = import.meta.env || {}; // undefined outside Vite (unit tests)
-const URL_ = (ENV.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+// Accept the project URL with or without the /rest/v1/ ending.
+const URL_ = (ENV.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
 const KEY = ENV.VITE_SUPABASE_KEY || '';
 const PLAYER = 'rtts:player';
 const NICK = 'rtts:nick';
