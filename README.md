@@ -1,4 +1,6 @@
-# Road to the Stadium
+# matchdaywalk.com
+
+Play at https://matchdaywalk.com
 
 A football geo-guessing game. Every round starts about **1 km from a stadium**, on foot, in Google Street View. Walk toward the ground, read the graffiti, fan shops and scarves, and name the club before you get there. The earlier you guess, the more points.
 

@@ -6,8 +6,8 @@ const STORE = 'rtts:lang';
 
 const STRINGS = {
   en: {
-    pageTitle: 'Road to the Stadium',
-    brand: 'Road to the Stadium',
+    pageTitle: 'matchdaywalk.com – walk to the stadium, guess the club',
+    brand: 'matchdaywalk.com',
     howToPlay: 'How to play',
     langSwitch: 'עברית',
     langSwitchAria: 'החלפה לעברית',
@@ -161,8 +161,8 @@ const STRINGS = {
   },
 
   he: {
-    pageTitle: 'הדרך לאצטדיון',
-    brand: 'הדרך לאצטדיון',
+    pageTitle: 'matchdaywalk.com – הולכים לאצטדיון ומנחשים את הקבוצה',
+    brand: 'matchdaywalk.com',
     howToPlay: 'איך משחקים',
     langSwitch: 'English',
     langSwitchAria: 'Switch to English',

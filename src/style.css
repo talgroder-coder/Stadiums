@@ -1,4 +1,4 @@
-/* Road to the Stadium – brand: light orange, black and white */
+/* matchdaywalk.com – brand: light orange, black and white */
 :root {
   color-scheme: only light; /* no forced dark mode: it turns Street View into a negative */
   --black: #111111;
@@ -47,7 +47,7 @@ h1, h2, h3 { font-family: var(--cond); margin: 0; }
 .nav-links { display: flex; gap: 14px; align-items: center; }
 .nav-btn { background: none; border: none; color: #D8CFC4; font-family: var(--cond); font-weight: 600; font-size: 21px; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .nav-btn:hover { color: var(--white); }
-.brand { font-family: var(--cond); font-weight: 800; font-size: 32px; color: var(--white); text-shadow: 0 2px 0 var(--orange-2); }
+.brand { direction: ltr; unicode-bidi: isolate; font-family: var(--cond); font-weight: 800; font-size: 32px; color: var(--white); text-shadow: 0 2px 0 var(--orange-2); }
 .pov-content { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px; width: min(640px, 92vw); margin-inline-start: clamp(16px, 7vw, 108px); padding-bottom: 40px; }
 .pov-top { display: flex; flex-direction: column; gap: 18px; }
 .pov-bottom { display: flex; flex-direction: column; gap: 18px; }
@@ -139,7 +139,7 @@ h1, h2, h3 { font-family: var(--cond); margin: 0; }
 [dir="rtl"] .result-map { right: auto; left: 20px; }
 [dir="rtl"] .guess-panel { right: auto; left: 14px; align-items: flex-start; }
 [dir="rtl"] .guess-body { border-radius: 0 10px 10px 10px; }
-[dir="rtl"] .tab-title { left: auto; right: 0; border-radius: 0 0 0 14px; padding: 8px 20px 10px 24px; }
+[dir="rtl"] .tab-title { direction: ltr; unicode-bidi: isolate; left: auto; right: 0; border-radius: 0 0 0 14px; padding: 8px 20px 10px 24px; }
 [dir="rtl"] .tab-chips { right: auto; left: 0; border-radius: 0 0 14px 0; }
 
 /* ---------- game HUD ---------- */
