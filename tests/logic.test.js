@@ -117,3 +117,15 @@ test('every English string has a Hebrew translation, and every active club a Heb
     assert.ok(he?.name && he?.city && he?.facts?.length >= 2, c.stadium);
   }
 });
+
+test('leaderboard helpers', async () => {
+  const { cleanNickname, periodStart } = await import('../src/leaderboard.js');
+  assert.equal(cleanNickname('  Tal   G  '), 'Tal G');
+  assert.equal(cleanNickname('<script>x'), 'scriptx');
+  assert.equal(cleanNickname('a'.repeat(40)).length, 20);
+  assert.equal(cleanNickname('   '), '');
+  const now = new Date('2026-11-29T15:30:00');
+  assert.equal(new Date(periodStart('today', now)).getHours(), 0);
+  assert.equal(new Date(now) - new Date(periodStart('week', now)), 7 * 24 * 3600 * 1000);
+  assert.equal(periodStart('all', now), null);
+});

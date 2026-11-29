@@ -12,6 +12,9 @@ import { loadGoogleMaps, stadiumLocation, findStart, handpickedStart, findStadiu
 import {
   t, num, km, clubName, countryName, leagueName, getLang, setLang, initialLang,
 } from './i18n.js';
+import {
+  leaderboardOn, submitScore, fetchTop, rankFor, savedNickname, cleanNickname, playerId,
+} from './leaderboard.js';
 
 // Only the leagues switched on in clubs.js (Israel for now).
 const LEAGUES = ALL_LEAGUES.filter((l) => ACTIVE_LEAGUES.includes(l.id));
@@ -434,7 +437,80 @@ function showSummary() {
     (h.result === 'correct' ? `<i class="sb-dot ok">${CHECK}</i>` : `<i class="sb-dot miss">${CROSS}</i>`)).join('');
   $('#summary-list').innerHTML = game.history.map((h) => `
     <li><b>${clubName(h.club)}</b><span>${t(SUM_KEY[h.result] || 'sumWrong')} · ${t('kmOut', { km: km(h.distance) })}</span><em>+${num(h.points)}</em></li>`).join('');
+  resetSaveForm();
   show($('#summary'), true);
+}
+
+// ---------- shared leaderboard ----------
+function resetSaveForm() {
+  if (!leaderboardOn()) return;
+  game.saved = false;
+  $('#nick-input').value = savedNickname();
+  $('#nick-input').disabled = false;
+  $('#save-btn').disabled = false;
+  $('#save-status').textContent = '';
+  $('#save-status').className = 'save-status';
+}
+
+async function saveScore(e) {
+  e.preventDefault();
+  if (game.saved) return;
+  const nickname = cleanNickname($('#nick-input').value);
+  const status = $('#save-status');
+  if (!nickname) {
+    status.textContent = t('nickNeeded');
+    status.className = 'save-status error';
+    $('#nick-input').focus();
+    return;
+  }
+  $('#save-btn').disabled = true;
+  status.textContent = t('saving');
+  status.className = 'save-status';
+  try {
+    await submitScore({
+      nickname, points: game.total, correct: game.correct, rounds: game.history.length, league: ACTIVE_LEAGUES.join(','),
+    });
+    game.saved = true;
+    $('#nick-input').disabled = true;
+    let rank = null;
+    try { rank = await rankFor(game.total, 'today'); } catch { rank = null; }
+    status.textContent = rank ? t('saved', { rank: num(rank) }) : t('savedNoRank');
+    status.className = 'save-status ok';
+  } catch {
+    $('#save-btn').disabled = false;
+    status.textContent = t('saveError');
+    status.className = 'save-status error';
+  }
+}
+
+let boardPeriod = 'today';
+async function openBoard(period = boardPeriod) {
+  boardPeriod = period;
+  openModal('#board');
+  document.querySelectorAll('.board-tabs [data-period]').forEach((b) =>
+    b.setAttribute('aria-selected', String(b.dataset.period === period)));
+  const list = $('#board-list');
+  const status = $('#board-status');
+  list.innerHTML = '';
+  status.textContent = t('boardLoading');
+  try {
+    const rows = await fetchTop(period, 20);
+    if (period !== boardPeriod) return; // another tab was picked meanwhile
+    const me = playerId();
+    list.innerHTML = rows.map((r, i) => {
+      const mine = r.player_id === me;
+      const name = String(r.nickname).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+      return `<li class="${mine ? 'mine' : ''}${i < 3 ? ' top' : ''}">
+        <span class="b-rank">${i + 1}</span>
+        <span class="b-name"><bdi>${name}</bdi>${mine ? ` <small>· ${t('you')}</small>` : ''}</span>
+        <span class="b-correct">${t('correctOf', { c: r.correct, n: r.rounds })}</span>
+        <span class="b-points">${num(r.points)}</span>
+      </li>`;
+    }).join('');
+    status.textContent = rows.length ? '' : t('boardEmpty');
+  } catch {
+    status.textContent = t('boardError');
+  }
 }
 
 async function newGame() {
@@ -465,6 +541,9 @@ document.addEventListener('click', (e) => {
   const action = e.target.closest('[data-action]')?.dataset.action;
   if (action === 'play') kickOff();
   if (action === 'howto') openModal('#howto');
+  if (action === 'leaderboard') openBoard();
+  const period = e.target.closest('.board-tabs [data-period]')?.dataset.period;
+  if (period) openBoard(period);
   if (e.target.closest('[data-close]')) closeModals();
   const league = e.target.closest('[data-league]')?.dataset.league;
   if (league) renderTeams(league);
@@ -513,6 +592,9 @@ window.addEventListener('rtts:auth-failure', () => {
   localStorage.removeItem(KEY_STORE);
   toast(t('keyRejected'), 12000);
 });
+
+$('#save-form').addEventListener('submit', saveScore);
+if (!leaderboardOn()) document.querySelectorAll('.lb-only').forEach((el) => el.classList.add('hidden'));
 
 applyLang(initialLang());
 renderMiniFlags();

@@ -53,6 +53,23 @@ npm test
 
 If the site is built without a key, it asks for one on first play and keeps it in that browser only.
 
+## Shared leaderboard (optional)
+
+After Full Time, players type a name and save their score; everyone sees the
+table (Today / This week / All time). It runs on a free Supabase project and
+stays hidden until it's set up:
+
+1. Create a project at supabase.com.
+2. SQL Editor → New query → paste `supabase/schema.sql` → Run.
+3. Project Settings → API: copy the Project URL and the public **anon** (or
+   **publishable**) key.
+4. Add two repository secrets: `SUPABASE_URL` and `SUPABASE_KEY`, then push or
+   re-run the deploy.
+
+The table rejects impossible scores (more points than the right guesses allow)
+and nobody can edit or delete scores with the public key. It's a casual
+leaderboard: a determined player could still fake a believable score.
+
 ## Google Maps key
 
 Enable **Maps JavaScript API** (and optionally **Geocoding API**) in Google Cloud, with billing on. Restrict the key to websites `https://talgroder-coder.github.io/*` and `http://localhost:5173/*`, and to those two APIs. Set a budget alert. A browser key is always visible in the page, so the website restriction is what protects it.

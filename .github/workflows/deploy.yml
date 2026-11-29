@@ -29,6 +29,9 @@ jobs:
         env:
           # Repository secret: Settings → Secrets and variables → Actions
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          # Shared leaderboard (optional): Supabase project URL and public anon/publishable key
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

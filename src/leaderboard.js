@@ -1,0 +1,91 @@
+// Shared leaderboard on Supabase (plain REST, no SDK).
+// Turned on by two build settings: VITE_SUPABASE_URL and VITE_SUPABASE_KEY
+// (the project's public "anon" / "publishable" key; it is meant to be public,
+// the table's row level security decides what it may do: read and add only).
+
+const ENV = import.meta.env || {}; // undefined outside Vite (unit tests)
+const URL_ = (ENV.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+const KEY = ENV.VITE_SUPABASE_KEY || '';
+const PLAYER = 'rtts:player';
+const NICK = 'rtts:nick';
+
+export const leaderboardOn = () => Boolean(URL_ && KEY);
+
+const headers = (extra = {}) => ({ apikey: KEY, ...extra });
+
+/** Random id for this browser, so "you" can be highlighted in the table. */
+export function playerId() {
+  try {
+    let id = localStorage.getItem(PLAYER);
+    if (!id) {
+      id = crypto.randomUUID ? crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+        });
+      localStorage.setItem(PLAYER, id);
+    }
+    return id;
+  } catch {
+    return '00000000-0000-4000-8000-000000000000';
+  }
+}
+
+export function savedNickname() {
+  try { return localStorage.getItem(NICK) || ''; } catch { return ''; }
+}
+
+/** Trim, collapse spaces, cut to 20 characters. Empty string if nothing usable. */
+export function cleanNickname(raw) {
+  return String(raw || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+}
+
+/** Start of the period in ISO time: 'today' = local midnight, 'week' = 7 days ago, 'all' = null. */
+export function periodStart(period, now = new Date()) {
+  if (period === 'today') {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    return d.toISOString();
+  }
+  if (period === 'week') return new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
+  return null;
+}
+
+export async function submitScore({ nickname, points, correct, rounds, league }) {
+  const nick = cleanNickname(nickname);
+  if (!nick) throw new Error('nickname');
+  try { localStorage.setItem(NICK, nick); } catch { /* private mode */ }
+  const res = await fetch(`${URL_}/rest/v1/scores`, {
+    method: 'POST',
+    headers: headers({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+    body: JSON.stringify({ player_id: playerId(), nickname: nick, points, correct, rounds, league }),
+  });
+  if (!res.ok) throw new Error(`save ${res.status}`);
+}
+
+export async function fetchTop(period, limit = 20) {
+  const since = periodStart(period);
+  const q = new URLSearchParams({
+    select: 'nickname,points,correct,rounds,created_at,player_id',
+    order: 'points.desc,created_at.asc',
+    limit: String(limit),
+  });
+  if (since) q.append('created_at', `gte.${since}`);
+  const res = await fetch(`${URL_}/rest/v1/scores?${q}`, { headers: headers() });
+  if (!res.ok) throw new Error(`load ${res.status}`);
+  return res.json();
+}
+
+/** Where would `points` rank in the period? 1 + number of higher scores. */
+export async function rankFor(points, period) {
+  const since = periodStart(period);
+  const q = new URLSearchParams({ select: 'id', points: `gt.${points}` });
+  if (since) q.append('created_at', `gte.${since}`);
+  const res = await fetch(`${URL_}/rest/v1/scores?${q}`, {
+    method: 'HEAD',
+    headers: headers({ Prefer: 'count=exact', Range: '0-0' }),
+  });
+  if (!res.ok && res.status !== 206) throw new Error(`rank ${res.status}`);
+  const total = Number((res.headers.get('content-range') || '').split('/')[1]);
+  return Number.isFinite(total) ? total + 1 : null;
+}
