@@ -17,7 +17,7 @@ import { STADIUM_INFO } from './data/stadiums.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (n) => n.toLocaleString('en-US');
-const SEG_COLORS = ['#2E6BFF', '#3A86FF', '#4DA3FF', '#73B7F0', '#B9C4C9', '#F2C14E', '#F59E3B', '#F2762E', '#EB4D2A', '#D92B2B'];
+const SEG_COLORS = ['#3A86FF', '#4DA3FF', '#73B7F0', '#A7CCEB', '#E0E0E0', '#FFD8A8', '#FFC078', '#FFA94D', '#FF922B', '#F76707'];
 const KEY_STORE = 'rtts:key';
 
 // ---------- state ----------
@@ -115,7 +115,7 @@ function updateGuessButton() {
   const ready = !!game.pickedClub && !game.over;
   btn.disabled = game.over;
   btn.classList.toggle('ready', ready);
-  btn.textContent = ready ? `Lock it in: ${game.pickedClub.name}` : 'Ready to guess?';
+  btn.innerHTML = ready ? `<span>Lock it in<span class="lock-club">: ${game.pickedClub.name}</span></span>` : 'Ready to guess?';
 }
 
 // Small "Guess the club" pill by default; the full panel opens on click
@@ -272,6 +272,7 @@ function endRound(guess, reason) {
   game.over = true;
   updateGuessButton();
   updateHint();
+  setPanelOpen(false);
   const { result, points } = reason === 'arrived'
     ? { result: 'arrived', points: 0 }
     : scoreGuess(game.club, guess, game.distance, { countryCredit: !SINGLE_LEAGUE });
@@ -309,22 +310,31 @@ function renderStadiumInfo(club) {
 }
 
 let stadiumPano = null;
+function setResultTab(tab) {
+  const media = $('#result-media');
+  media.classList.toggle('show-walk', tab === 'walk');
+  $('#tab-stadium').setAttribute('aria-selected', String(tab === 'stadium'));
+  $('#tab-walk').setAttribute('aria-selected', String(tab === 'walk'));
+  setTimeout(refitResultMap, 30);
+}
+
 async function showStadiumView() {
   const round = game.round;
-  const mapEl = $('#result-map');
+  const media = $('#result-media');
   show($('#result-stadium-missing'), false);
-  mapEl.classList.remove('full');
+  media.classList.remove('no-stadium');
+  show($('#tab-stadium'), true);
+  setResultTab('stadium');
   let view = null;
   try { view = await findStadiumView(google, game.stadium); } catch { view = null; }
   if (round !== game.round) return; // player already moved on
   if (!view) {
-    show($('#result-stadium'), false);
+    media.classList.add('no-stadium');
     show($('#result-stadium-missing'), true);
-    mapEl.classList.add('full');
-    setTimeout(() => leafletMap?.invalidateSize(), 50);
+    show($('#tab-stadium'), false);
+    setResultTab('walk');
     return;
   }
-  show($('#result-stadium'), true);
   if (!stadiumPano) {
     stadiumPano = new google.maps.StreetViewPanorama($('#result-stadium'), {
       addressControl: false, showRoadLabels: true, fullscreenControl: false, enableCloseButton: false,
@@ -338,10 +348,17 @@ async function showStadiumView() {
 }
 
 let leafletMap = null;
+let resultBounds = null;
+function refitResultMap() {
+  if (!leafletMap) return;
+  leafletMap.invalidateSize();
+  if (resultBounds) leafletMap.fitBounds(resultBounds);
+}
 function drawResultMap() {
   if (leafletMap) { leafletMap.remove(); leafletMap = null; }
   const toLL = (p) => [p.lat(), p.lng()];
-  leafletMap = L.map('result-map', { zoomControl: true, attributionControl: true });
+  leafletMap = L.map('result-map', { zoomControl: false, attributionControl: true });
+  L.control.zoom({ position: 'bottomright' }).addTo(leafletMap);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap contributors',
@@ -350,16 +367,17 @@ function drawResultMap() {
   const walked = game.path.length ? game.path.map(toLL) : [start];
   const here = walked[walked.length - 1];
   const stadium = toLL(game.stadium);
-  L.polyline(walked, { color: '#C8161F', weight: 5, dashArray: '2 10', lineCap: 'round' }).addTo(leafletMap);
-  L.polyline([here, stadium], { color: '#35374A', weight: 3, dashArray: '8 8' }).addTo(leafletMap);
-  L.circleMarker(start, { radius: 8, color: '#FBFBF8', weight: 3, fillColor: '#35374A', fillOpacity: 1 })
+  L.polyline(walked, { color: '#F76707', weight: 5, dashArray: '2 10', lineCap: 'round' }).addTo(leafletMap);
+  L.polyline([here, stadium], { color: '#111111', weight: 3, dashArray: '8 8' }).addTo(leafletMap);
+  L.circleMarker(start, { radius: 8, color: '#FBFBF8', weight: 3, fillColor: '#111111', fillOpacity: 1 })
     .bindTooltip('Start · 1 km out', { permanent: true, direction: 'top' }).addTo(leafletMap);
-  L.circleMarker(here, { radius: 9, color: '#FBFBF8', weight: 3, fillColor: '#C8161F', fillOpacity: 1 })
+  L.circleMarker(here, { radius: 9, color: '#FFFFFF', weight: 3, fillColor: '#FF922B', fillOpacity: 1 })
     .bindTooltip(game.history.at(-1).result === 'arrived' ? 'You arrived' : 'You guessed here', { permanent: true, direction: 'top' }).addTo(leafletMap);
   L.circleMarker(stadium, { radius: 11, color: '#23242F', weight: 3, fillColor: '#7FB069', fillOpacity: 1 })
     .bindTooltip(game.club.stadium, { permanent: true, direction: 'bottom' }).addTo(leafletMap);
-  leafletMap.fitBounds(L.latLngBounds([start, here, stadium]).pad(0.25));
-  setTimeout(() => leafletMap?.invalidateSize(), 50);
+  resultBounds = L.latLngBounds([start, here, stadium]).pad(0.25);
+  leafletMap.fitBounds(resultBounds);
+  setTimeout(refitResultMap, 50);
 }
 
 function showSummary() {
@@ -426,6 +444,9 @@ $('#next-btn').addEventListener('click', () => {
   else startRound();
 });
 $('#again-btn').addEventListener('click', newGame);
+$('#tab-stadium').addEventListener('click', () => setResultTab('stadium'));
+$('#tab-walk').addEventListener('click', () => setResultTab('walk'));
+window.addEventListener('resize', () => { if (!$('#result').classList.contains('hidden')) refitResultMap(); });
 $('#home-btn').addEventListener('click', () => { show($('#game'), false); show($('#home'), true); });
 $('#key-form').addEventListener('submit', (e) => {
   e.preventDefault();
