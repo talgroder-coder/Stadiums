@@ -58,48 +58,52 @@ export async function stadiumLocation(google, club) {
  * Tries random compass bearings until one lands 1.8–2.2 km out.
  * Returns { pano, position, heading } or null.
  */
-export async function findStart(google, stadium, { tries = 14, rand = Math.random } = {}) {
+export async function findStart(google, stadium, { tries = 16, rand = Math.random } = {}) {
   const sv = new google.maps.StreetViewService();
   const { computeOffset, computeDistanceBetween, computeHeading } = google.maps.geometry.spherical;
+  const SVS = google.maps.StreetViewSource || {};
+  // Prefer Google's own car imagery (no user photos, no interiors). If this
+  // browser's Maps version doesn't know that option, fall back to OUTDOOR.
+  const passes = [];
+  if (SVS.GOOGLE) passes.push({ sources: [SVS.GOOGLE] });
+  passes.push({ source: SVS.OUTDOOR }); // backup pass, still needs arrows
   const offset = Math.floor(rand() * 360);
-  for (let i = 0; i < tries; i++) {
+  const log = [];
+  for (let n = 0; n < passes.length * tries; n++) {
+    const sourceOptions = passes[Math.floor(n / tries)];
+    const i = n % tries;
     const bearing = (offset + i * 137.5) % 360; // golden-angle spread
     const target = computeOffset(stadium, START_DISTANCE, bearing);
     try {
       const { data } = await sv.getPanorama({
         location: target,
-        radius: 180,
-        // Only Google's own street imagery (the Street View car), never
-        // user photos, indoor panoramas or business interiors.
-        sources: [google.maps.StreetViewSource.GOOGLE],
-        source: google.maps.StreetViewSource.OUTDOOR,
+        radius: 250,
         preference: google.maps.StreetViewPreference.NEAREST,
+        ...sourceOptions,
       });
       const position = data?.location?.latLng;
-      if (!position) continue;
-      if (!isWalkableStreet(data)) continue;
+      if (!position) { log.push('no position'); continue; }
+      if (!isWalkableStreet(data)) { log.push('no arrows'); continue; }
       const d = computeDistanceBetween(position, stadium);
-      if (Math.abs(d - START_DISTANCE) > START_TOLERANCE) continue;
+      if (Math.abs(d - START_DISTANCE) > START_TOLERANCE) { log.push(`at ${Math.round(d)} m`); continue; }
       // Face roughly away from or across the ground, never straight at it.
       const toStadium = computeHeading(position, stadium);
       const heading = (toStadium + 90 + rand() * 180) % 360;
       return { pano: data.location.pano, position, heading };
-    } catch {
-      // ZERO_RESULTS here: try another bearing.
+    } catch (err) {
+      log.push(err?.code || err?.message || 'error');
     }
   }
+  console.info('[findStart] no start found:', log.join(', '));
   return null;
 }
 
 /**
- * A start must be a street you can walk along: Google's own imagery with at
- * least one arrow (link) to the next panorama. User photo spheres and indoor
- * panoramas have no links and a non-Google copyright.
+ * A start must be a street you can walk along: at least one arrow (link) to
+ * the next panorama. Photo spheres and indoor panoramas have none.
  */
 export function isWalkableStreet(data) {
-  const links = data?.links || [];
-  const copyright = data?.copyright || '';
-  return links.length >= 1 && /google/i.test(copyright);
+  return (data?.links || []).length >= 1;
 }
 
 /** Turn a hand-picked Street View link into a start, if it parses. */

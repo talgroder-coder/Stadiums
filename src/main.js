@@ -175,9 +175,14 @@ async function startRound() {
   $('#loading-text').textContent = 'Finding a street 2 km from a stadium…';
 
   let prepared = null;
-  // Try this round's club; if it has no Street View 2 km out, swap in a spare club.
-  while (!prepared && game.clubs.length) {
+  let attempts = 0;
+  // Try this round's club; if it has no walkable Street View 2 km out, try another club.
+  while (!prepared && game.clubs.length && attempts < 8) {
+    attempts += 1;
     const club = game.clubs.shift();
+    $('#loading-text').textContent = attempts === 1
+      ? 'Finding a street 2 km from a stadium…'
+      : `Still looking for a good street… (${attempts})`;
     try {
       prepared = await prepareRound(club);
     } catch (err) {
@@ -187,7 +192,14 @@ async function startRound() {
   }
   if (!prepared) {
     show($('#loading'), false);
-    toast('Could not find Street View near the next stadiums. Try again.');
+    game.round -= 1;
+    if (game.round === 0) {
+      show($('#game'), false);
+      show($('#home'), true);
+      toast('Couldn’t find a walkable street near the stadiums just now. Press Play to try again.', 8000);
+      return;
+    }
+    toast('Couldn’t find a walkable street for the next round, so the game ends here.', 8000);
     return showSummary();
   }
 
@@ -285,8 +297,9 @@ async function newGame() {
     toast(err.message);
     return;
   }
-  // 5 clubs for the game plus spares in case a stadium has no Street View 2 km out.
-  Object.assign(game, { clubs: pickClubs(CLUBS, ROUNDS + 6), round: 0, total: 0, history: [] });
+  // The whole club list, shuffled: rounds take clubs from the front and skip
+  // any club with no walkable Street View 2 km out.
+  Object.assign(game, { clubs: pickClubs(CLUBS, CLUBS.length), round: 0, total: 0, history: [] });
   await startRound();
 }
 

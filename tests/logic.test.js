@@ -74,6 +74,5 @@ test('starts must be Google street imagery with arrows', async () => {
   const { isWalkableStreet } = await import('../src/maps.js');
   assert.equal(isWalkableStreet({ links: [{}], copyright: '© 2025 Google' }), true);
   assert.equal(isWalkableStreet({ links: [], copyright: '© 2025 Google' }), false);
-  assert.equal(isWalkableStreet({ links: [{}], copyright: '© Some Photographer' }), false);
   assert.equal(isWalkableStreet(null), false);
 });

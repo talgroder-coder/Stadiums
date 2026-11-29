@@ -1,7 +1,7 @@
 // Pure game rules: no Google Maps, no DOM. Covered by tests/logic.test.js.
 
 export const START_DISTANCE = 2000; // metres from the stadium
-export const START_TOLERANCE = 200; // accept starts 1.8–2.2 km out
+export const START_TOLERANCE = 300; // accept starts 1.7–2.3 km out
 export const ARRIVED_DISTANCE = 200; // closer than this = you reached the ground
 export const ROUNDS = 5;
 export const MAX_POINTS = 1000;
