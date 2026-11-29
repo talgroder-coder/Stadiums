@@ -1,8 +1,8 @@
 // Pure game rules: no Google Maps, no DOM. Covered by tests/logic.test.js.
 
-export const START_DISTANCE = 2000; // metres from the stadium
-export const START_TOLERANCE = 300; // accept starts 1.7–2.3 km out
-export const ARRIVED_DISTANCE = 200; // closer than this = you reached the ground
+export const START_DISTANCE = 1000; // metres from the stadium
+export const START_TOLERANCE = 200; // accept starts 0.8–1.2 km out
+export const ARRIVED_DISTANCE = 150; // closer than this = you reached the ground
 export const ROUNDS = 5;
 export const MAX_POINTS = 1000;
 export const MIN_POINTS = 100;
@@ -33,7 +33,7 @@ export function trend(prevDistance, distance, slack = 5) {
 }
 
 /** How many of the 10 meter segments are lit: 0 far away … 10 at the ground. */
-export function heatSegments(distance, range = 2500) {
+export function heatSegments(distance, range = START_DISTANCE * 1.25) {
   const heat = 1 - Math.min(distance, range) / range;
   return Math.max(1, Math.min(10, Math.ceil(heat * 10)));
 }

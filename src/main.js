@@ -100,7 +100,7 @@ function updateGuessButton() {
   const ready = !!game.pickedClub && !game.over;
   btn.disabled = game.over;
   btn.classList.toggle('ready', ready);
-  btn.textContent = ready ? `Guess: ${game.pickedClub.name}` : 'Guess';
+  btn.textContent = ready ? `Lock it in: ${game.pickedClub.name}` : 'Ready to guess?';
 }
 
 // Small "Guess the club" pill by default; the full panel opens on click
@@ -110,7 +110,7 @@ function setPanelOpen(open) {
   $('#guess-mini').setAttribute('aria-expanded', String(open));
 }
 function renderMiniFlags() {
-  $('#mini-flags').innerHTML = LEAGUES.map((l) => flagSvg(l.flag, 24)).join('');
+  $('#mini-flags').innerHTML = LEAGUES.map((l) => flagSvg(l.flag, 30)).join('');
 }
 
 // ---------- HUD ----------
@@ -203,23 +203,23 @@ async function startRound() {
   game.over = true;
   show($('#result'), false);
   show($('#loading'), true);
-  $('#loading-text').textContent = 'Finding a street 2 km from a stadium…';
+  $('#loading-text').textContent = 'Finding a street 1 km from a stadium…';
 
   let prepared = null;
   let attempts = 0;
-  // Try this round's club; if it has no walkable Street View 2 km out, try another club.
+  // Try this round's club; if it has no walkable Street View 1 km out, try another club.
   while (!prepared && game.clubs.length && attempts < 8) {
     attempts += 1;
     const club = game.clubs.shift();
     $('#loading-text').textContent = attempts === 1
-      ? 'Finding a street 2 km from a stadium…'
+      ? 'Finding a street 1 km from a stadium…'
       : `Still looking for a good street… (${attempts})`;
     try {
       prepared = await prepareRound(club);
     } catch (err) {
       console.warn('Round setup failed for', club.id, err);
     }
-    if (!prepared) console.info('No 2 km Street View start found for', club.name);
+    if (!prepared) console.info('No 1 km Street View start found for', club.name);
   }
   if (!prepared) {
     show($('#loading'), false);
@@ -338,7 +338,7 @@ function drawResultMap() {
   L.polyline(walked, { color: '#C8161F', weight: 5, dashArray: '2 10', lineCap: 'round' }).addTo(leafletMap);
   L.polyline([here, stadium], { color: '#35374A', weight: 3, dashArray: '8 8' }).addTo(leafletMap);
   L.circleMarker(start, { radius: 8, color: '#FBFBF8', weight: 3, fillColor: '#35374A', fillOpacity: 1 })
-    .bindTooltip('Start · 2 km out', { permanent: true, direction: 'top' }).addTo(leafletMap);
+    .bindTooltip('Start · 1 km out', { permanent: true, direction: 'top' }).addTo(leafletMap);
   L.circleMarker(here, { radius: 9, color: '#FBFBF8', weight: 3, fillColor: '#C8161F', fillOpacity: 1 })
     .bindTooltip(game.history.at(-1).result === 'arrived' ? 'You arrived' : 'You guessed here', { permanent: true, direction: 'top' }).addTo(leafletMap);
   L.circleMarker(stadium, { radius: 11, color: '#23242F', weight: 3, fillColor: '#7FB069', fillOpacity: 1 })
@@ -372,7 +372,7 @@ async function newGame() {
     return;
   }
   // The whole club list, shuffled: rounds take clubs from the front and skip
-  // any club with no walkable Street View 2 km out.
+  // any club with no walkable Street View 1 km out.
   Object.assign(game, { clubs: pickClubs(CLUBS, CLUBS.length), round: 0, total: 0, history: [] });
   await startRound();
 }

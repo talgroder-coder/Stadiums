@@ -1,12 +1,12 @@
 # Road to the Stadium
 
-A football geo-guessing game. Every round starts about **2 km from a stadium**, on foot, in Google Street View. Walk toward the ground, read the graffiti, fan shops and scarves, and name the club before you get there. The earlier you guess, the more points.
+A football geo-guessing game. Every round starts about **1 km from a stadium**, on foot, in Google Street View. Walk toward the ground, read the graffiti, fan shops and scarves, and name the club before you get there. The earlier you guess, the more points.
 
 **Classic mode only** for now: 5 rounds. Right now only **Israeli stadiums** (Ligat HaAl 2025/26) are switched on. To add the other leagues, edit `ACTIVE_LEAGUES` in `src/data/clubs.js` (England, Spain, Italy, Germany and France are already in the file).
 
 ## Rules
 
-- Right club: `1,000 × (distance left ÷ 2 km)`, at least 100, at most 1,000.
+- Right club: `1,000 × (distance left ÷ 1 km)`, at least 100, at most 1,000.
 - Right country, wrong club: 150 (only when more than one country is switched on).
 - After 3 colder steps in a row, a hint arrow shows which way the stadium is, relative to where you're looking. It disappears once you're getting warmer again.
 - Wrong country: 0. Reaching the stadium (within 200 m) without guessing: 0.
@@ -16,7 +16,7 @@ A football geo-guessing game. Every round starts about **2 km from a stadium**, 
 
 - `src/data/clubs.js` – leagues, clubs, stadium coordinates. Edit this every summer.
 - `src/logic.js` – scoring and rules (tested in `tests/`).
-- `src/maps.js` – loads Google Maps, checks each stadium with the geocoder, and finds a Street View spot 1.8–2.2 km out on a random bearing.
+- `src/maps.js` – loads Google Maps, checks each stadium with the geocoder, and finds a Street View spot 0.8–1.2 km out on a random bearing.
 - `src/main.js` – screens: home, game, result map (Leaflet + OpenStreetMap), full time.
 - Street names and the address box are switched off in Street View so they don’t give the answer away. The Google logo and terms stay, as Google requires.
 

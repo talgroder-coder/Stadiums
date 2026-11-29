@@ -8,14 +8,14 @@ import { CLUBS, LEAGUES } from '../src/data/clubs.js';
 const club = (id) => CLUBS.find((c) => c.id === id);
 
 test('points shrink with distance, capped 100..1000', () => {
-  assert.equal(pointsAt(2000), 1000);
-  assert.equal(pointsAt(1400), 700);
-  assert.equal(pointsAt(2600), 1000);
+  assert.equal(pointsAt(1000), 1000);
+  assert.equal(pointsAt(700), 700);
+  assert.equal(pointsAt(1300), 1000);
   assert.equal(pointsAt(50), 100);
 });
 
 test('scoring: right club, shared ground, right country, wrong', () => {
-  assert.deepEqual(scoreGuess(club('chelsea'), club('chelsea'), 1400), { result: 'correct', points: 700 });
+  assert.deepEqual(scoreGuess(club('chelsea'), club('chelsea'), 700), { result: 'correct', points: 700 });
   assert.equal(scoreGuess(club('inter'), club('milan'), 2000).result, 'correct');
   assert.equal(scoreGuess(club('maccabi-ta'), club('hapoel-ta'), 2000).result, 'correct');
   assert.deepEqual(scoreGuess(club('chelsea'), club('arsenal'), 1000), { result: 'country', points: COUNTRY_POINTS });
@@ -30,9 +30,9 @@ test('trend with slack', () => {
 });
 
 test('heat segments', () => {
-  assert.equal(heatSegments(2500), 1);
+  assert.equal(heatSegments(1250), 1);
   assert.equal(heatSegments(0), 10);
-  assert.ok(heatSegments(1000) > heatSegments(2000));
+  assert.ok(heatSegments(500) > heatSegments(1000));
 });
 
 test('pickClubs never takes two clubs from one shared ground', () => {

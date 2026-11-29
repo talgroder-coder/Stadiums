@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Road to the Stadium</title>
-  <meta name="description" content="A football geo-guessing game: walk to the stadium from 2 km out and name the club before you get there.">
+  <meta name="description" content="A football geo-guessing game: walk to the stadium from 1 km out and name the club before you get there.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;600&display=swap">
 </head>
@@ -21,7 +21,7 @@
     <section class="hero">
       <div class="hero-text">
         <h1>Name the club before you see the stadium.</h1>
-        <p class="lead">You start 2 km from a football ground, on foot. Walk the streets fans walk on matchday. Read the graffiti, the shops, the scarves. The earlier you guess, the more points you get.</p>
+        <p class="lead">You start 1 km from a football ground, on foot. Walk the streets fans walk on matchday. Read the graffiti, the shops, the scarves. The earlier you guess, the more points you get.</p>
         <div class="hero-actions">
           <button type="button" class="btn btn-red btn-xl" data-action="play">Play now</button>
           <button type="button" class="btn btn-slate btn-xl" data-action="howto">How to play</button>
@@ -30,7 +30,7 @@
       <aside class="how-box" aria-label="How it works">
         <h2>How it works</h2>
         <ol>
-          <li><span>1</span>Start 2 km out</li>
+          <li><span>1</span>Start 1 km out</li>
           <li><span>2</span>Walk to the ground</li>
           <li><span>3</span>Guess the club</li>
           <li><span>4</span>Earlier = more points</li>
@@ -70,7 +70,7 @@
 
     <div id="guess-panel" class="guess-panel collapsed">
       <button type="button" class="guess-mini" id="guess-mini" aria-expanded="false" aria-controls="guess-full">
-        <span>Guess the club</span><span id="mini-flags" class="mini-flags" aria-hidden="true"></span>
+        <span class="mini-text">Ready to guess?</span><span id="mini-flags" class="mini-flags" aria-hidden="true"></span>
       </button>
       <div class="guess-tab"><span id="guess-heading">Which league is it?</span>
         <button type="button" class="tab-close" id="guess-close" aria-label="Minimise guess panel">
@@ -100,13 +100,13 @@
           <span id="walked">Walked 0.0 km</span>
         </span>
       </div>
-      <button type="button" class="btn btn-guess" id="guess-btn">Guess</button>
+      <button type="button" class="btn btn-guess" id="guess-btn">Ready to guess?</button>
     </div>
 
     <div id="loading" class="overlay center hidden">
       <div class="loading-card">
         <div class="spinner" aria-hidden="true"></div>
-        <p id="loading-text">Finding a street 2 km from a stadium…</p>
+        <p id="loading-text">Finding a street 1 km from a stadium…</p>
       </div>
     </div>
 
@@ -146,7 +146,7 @@
     <div class="modal-card">
       <h2 id="howto-title">How to play</h2>
       <ol class="rules">
-        <li>Every round starts about <b>2 km</b> from a football stadium. You can’t see it yet.</li>
+        <li>Every round starts about <b>1 km</b> from a football stadium. You can’t see it yet.</li>
         <li>Walk with the arrows on the street, or click where you want to go.</li>
         <li>The meter at the top says <b>warmer</b> or <b>colder</b> after every step.</li>
         <li>Guess any time: pick the country, then the club, then press <b>Guess</b>.</li>

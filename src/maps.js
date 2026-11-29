@@ -55,7 +55,7 @@ export async function stadiumLocation(google, club) {
 
 /**
  * Find an outdoor Street View panorama about START_DISTANCE from the stadium.
- * Tries random compass bearings until one lands 1.8–2.2 km out.
+ * Tries random compass bearings until one lands 0.8–1.2 km out.
  * Returns { pano, position, heading } or null.
  */
 export async function findStart(google, stadium, { tries = 16, rand = Math.random } = {}) {
