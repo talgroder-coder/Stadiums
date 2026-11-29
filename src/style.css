@@ -1,5 +1,6 @@
 /* Road to the Stadium – brand: light orange, black and white */
 :root {
+  color-scheme: only light; /* no forced dark mode: it turns Street View into a negative */
   --black: #111111;
   --black-2: #1C1C1C;
   --black-3: #2C2C2C;
